@@ -44,7 +44,12 @@ export async function getMessage(id, token) {
 }
 
 async function call(url, token) {
-  const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  let response;
+  try {
+    response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  } catch {
+    throw new Error('Could not reach Gmail. Check your internet connection.');
+  }
   if (response.status === 401) {
     await chrome.identity.removeCachedAuthToken({ token });
     throw new Error('Gmail sign-in expired. Connect again.');

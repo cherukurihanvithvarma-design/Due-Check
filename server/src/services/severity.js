@@ -7,9 +7,13 @@ const PRESSING = /\b(mandatory|compulsory|urgent|immediately|last date|final (?:
 const ROUTINE =
   /\bviewed your profile|new invitations?|recently posted|just posted|you may know|and \d+ more jobs|others? (?:are|is) hiring|are hiring interns|hired near you|(?:verification|security|single-use) code|security alert|verify your email|email id verification|reset password|terms of service|policy reminder|shared some google account|memories from|\d+% off|coupon|best deal|exclusive deal|cyber (?:week|monday)|black friday|masterclass|webinar/i;
 // Without a date, a mail is flagged only if its opening says something like this.
-const NEEDS_YOU = /shortlisted|you (?:have been|are) selected|interview|offer letter|job offer|post[- ]offer|hall ticket|report (?:to|at)|mandatory/i;
+const NEEDS_YOU = /shortlisted|you (?:have been|are) selected|interview|offer letter|job offer|post[- ]offer|hall ticket|report (?:to|at) (?:the )?(?:venue|centre|center|campus|hall|office|lab)|mandatory/i;
 const FRESH = 14 * 24 * 3_600_000; // older mail is no longer waited on
 const URGENT_FOR = 3 * 24 * 3_600_000; // "immediately" means little after a few days
+// Sales and webinars stay adverts even when they carry a joining link.
+const PROMOTION = /\d+% off|coupon|black friday|cyber (?:week|monday)|masterclass|webinar/i;
+// A title like this is never written off as routine, whatever else the mail mentions.
+const NEVER_ROUTINE = /hall ticket|admit card|shortlisted|offer letter|interview invitation/i;
 const CLEARLY_IMPORTANT = 0.3; // distance from the model's boundary
 
 /** How serious a mail is right now, with the reasons. Worked out on each read, as time passes. */
@@ -25,6 +29,13 @@ export function severity(mail, now = new Date(), { related = { count: 0 }, score
   }
   if (important === false) return { level: 'low', reasons: ['You marked this as not important'] };
 
+  // Adverts and alerts are set aside first, so that no rule below can raise them.
+  const opening = `${mail.title} ${text?.slice(0, 400)}`;
+  const advert = PROMOTION.test(mail.title ?? '') || (!meeting && ROUTINE.test(opening));
+  if (important !== true && advert && !NEVER_ROUTINE.test(mail.title ?? '')) {
+    return { level: 'low', reasons: ['A routine alert, code or advert'] };
+  }
+
   // A session is judged by when it ends. Today's goes to the top; this month's past ones stay in
   // view as expired, so a course with daily invites does not vanish after each class.
   if (!mail.deadline && meeting?.at) {
@@ -37,15 +48,11 @@ export function severity(mail, now = new Date(), { related = { count: 0 }, score
     if (start - now < 24 * 3_600_000) return { level: 'high', reasons: ['A session you still have to attend'] };
   }
 
-  const opening = `${mail.title} ${text?.slice(0, 400)}`;
   const unopened = mail.seen !== true && now - new Date(mail.receivedAt ?? mail.createdAt ?? now) < FRESH;
   // No date to count down to, so it goes straight to the top until you have opened it.
   const recent = now - new Date(mail.receivedAt ?? mail.createdAt ?? now) < URGENT_FOR;
   if (!deadline && unopened && recent && isUrgent(mail)) {
     return { level: 'high', urgent: true, reasons: ['Asks you to act right away, and is not opened yet'] };
-  }
-  if (important !== true && !meeting && ROUTINE.test(opening)) {
-    return { level: 'low', reasons: ['A routine alert, code or advert'] };
   }
 
   const reasons = [];

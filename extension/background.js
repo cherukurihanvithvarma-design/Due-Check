@@ -148,17 +148,27 @@ async function readMail(interactive, choice) {
   // Mail checked before is not downloaded again, and deleted mail does not come back.
   const fresh = ids.filter((id) => !seen.has(id));
   const flagged = [];
+  let failed = 0;
+  let failedInARow = 0;
 
   try {
     for (const [index, id] of fresh.entries()) {
       // The popup shows this, also when it is closed and opened again.
       await chrome.storage.local.set({ progress: { done: index, total: fresh.length } });
-      const { gmailId, sender, subject, body, receivedAt } = await getMessage(id, token);
-      const from = sender.replace(/\s*<[^>]*>/, '').replaceAll('"', '');
-      const address = sender.match(/<([^>]+)>/)?.[1] ?? sender;
-      const mail = await ingestMail({ gmailId, from, address, text: `Subject: ${subject}\n${body}`, receivedAt });
-      if (mail) flagged.push(mail);
-      seen.add(id);
+      try {
+        const { gmailId, sender, subject, body, receivedAt } = await getMessage(id, token);
+        const from = sender.replace(/\s*<[^>]*>/, '').replaceAll('"', '');
+        const address = sender.match(/<([^>]+)>/)?.[1] ?? sender;
+        const mail = await ingestMail({ gmailId, from, address, text: `Subject: ${subject}\n${body}`, receivedAt });
+        if (mail) flagged.push(mail);
+        seen.add(id);
+        failedInARow = 0;
+      } catch (error) {
+        // One unreadable mail is left for next time. Several together mean something is down.
+        failed += 1;
+        failedInARow += 1;
+        if (failedInARow === 3) throw error;
+      }
     }
   } finally {
     await chrome.storage.local.remove('progress');
@@ -168,10 +178,11 @@ async function readMail(interactive, choice) {
 
   await syncUnread(token);
 
-  if (choice.type === 'new') await chrome.storage.local.set({ lastScan: startedAt });
+  // After a failure the start point stays put, so the next scan reaches that mail again.
+  if (choice.type === 'new' && failed === 0) await chrome.storage.local.set({ lastScan: startedAt });
   await chrome.alarms.create(ALARM, { periodInMinutes: 5 }); // only new mail is read, so this is cheap
 
-  const counts = { checked: fresh.length, skipped: ids.length - fresh.length, cut };
+  const counts = { checked: fresh.length - failed, skipped: ids.length - fresh.length, failed, cut };
   // A month or date scan answers for the whole period, including mail scanned before.
   if (choice.type !== 'new') return reportPeriod(range, counts);
 

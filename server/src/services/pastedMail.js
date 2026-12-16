@@ -19,7 +19,8 @@ export function readHeader(raw) {
       raw.match(new RegExp(`^\\s*(?:from|e-?mail)\\s*:.*?(${EMAIL.source})`, 'im')))?.[1].toLowerCase() ?? '';
 
   const time = lines.findIndex((line) => TIME_LINE.test(line));
-  if (time < 1 || time > 5) return { text: raw.trim(), from: '', address };
+  // A mail that already starts with its subject has no copied header above a time.
+  if (time < 1 || time > 5 || lines.slice(0, time).some((line) => /^subject:/i.test(line))) return { text: raw.trim(), from: '', address };
 
   const from = lines[time - 1].replace(/<.*$/, '').replace(/\s+via\s+.*$/i, '').trim();
   const rest = lines.slice(time + 1);

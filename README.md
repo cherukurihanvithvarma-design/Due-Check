@@ -110,6 +110,18 @@ These reviews were done on the first version of the project, an assignment track
 | 2. Trace a checklist tick | Listed each step from the React click to MongoDB and back | Compared the server steps with the code. One wording was wrong: `localOnly` checks the requested host name, not who is calling | Used as a map of the request flow; no code change |
 | 3. Review the server | Found stale edits undoing ticks, junk accepted as keywords and no limits on mail data | Reproduced all three on a test database before changing anything | Added a single-item endpoint and a stale-edit check, both still used. The keyword feature was later removed |
 
+## Code0 reviews of the current version
+
+| Task | What Code0 did | What was verified | Outcome |
+|---|---|---|---|
+| 4. Trace a Gmail scan | Listed each step from the popup to MongoDB and where it could fail | Checked the weak points against the code | One bad mail no longer stops a scan; clearer offline message; subject line kept |
+| 5. Review the flagging rules | Gave example mails flagged wrongly or missed | Turned the examples into tests, which failed before the fix | Adverts filtered before urgent and session rules; job boards matched as whole words; hall tickets never treated as routine |
+| 6. Review date and time reading | Gave sentences that give the wrong date or session time | Turned the sentences into tests, which failed before the fix | More date forms read, false deadlines removed, session end times corrected |
+
+Code0 traced these by reading the code and did not run it. The tests are in
+`server/test/review.test.js`. Not changed: a time with no am or pm is read as written, all times use
+the computer's time zone, and a company name in a news headline can still get the company label.
+
 ## Pre-intimation check
 
 On the Flagged page, type a sentence such as "I will get a mail from Accenture in the next 10 days".

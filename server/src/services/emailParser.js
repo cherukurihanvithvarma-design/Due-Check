@@ -13,27 +13,33 @@ const MARKS = /\d\s*(?:%|points?|marks?)$/i;
 const HALF_YEAR = 182 * 24 * 3_600_000;
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july',
   'august', 'september', 'october', 'november', 'december'];
-const MONTH = `(?:${MONTHS.map((m) => `${m.slice(0, 3)}(?:${m.slice(3)})?`).join('|')})`;
+const MONTH = `(?:sept|${MONTHS.map((m) => `${m.slice(0, 3)}(?:${m.slice(3)})?`).join('|')})`;
 const ORDINAL = '(?:st|nd|rd|th)?';
 
 const DATE =
   String.raw`(?:(?<day>\d{1,2})${ORDINAL}[\s-]+(?<month>${MONTH})\b[,-]?(?:\s*(?<year>\d{4}))?` +
-  String.raw`|(?<month2>${MONTH}),?\s+(?<day2>\d{1,2})${ORDINAL}\b,?(?:\s*(?<year2>\d{4}))?` +
+  String.raw`|(?<month2>${MONTH})[.,]?\s+(?<day2>\d{1,2})${ORDINAL}\b,?(?:\s*(?<year2>\d{4}))?` +
   String.raw`|(?<iso>\d{4}-\d{2}-\d{2})` +
   String.raw`|(?<first>\d{1,2})[/.-](?<second>\d{1,2})[/.-](?<year3>\d{4}))`;
-const afterCue = (cue) => new RegExp(String.raw`\b(?:${cue})\b[^\n\d]{0,30}?\n?\s*${DATE}`, 'i');
+const TIME_FIRST = String.raw`(?:(?<before>\d{1,2}(?::\d{2})?\s*[ap]\.?m\.?)\s*(?:on\s+|,\s*)?)?`;
+const afterCue = (cue) => new RegExp(String.raw`\b(?:${cue})\b[^\n\d]{0,30}?\n?\s*${TIME_FIRST}${DATE}`, 'i');
 
-// Tried in order: words that clearly announce a deadline beat looser ones.
+// Tried in order: words that clearly announce a deadline beat looser ones, and the date of an
+// exam or interview comes last, after anything that has to be sent in first.
 const DATE_PATTERNS = [
-  afterCue('deadline|last date|due|on or before|latest by'),
-  afterCue('by|before|till|until|scheduled on|scheduled for|held on|exam on|test on|interview on'),
+  afterCue(String.raw`deadline|last date|due(?!\s+to\b)|on or before|latest by`),
+  afterCue('by|before|till|until'),
+  afterCue('scheduled on|scheduled for|held on|exam on|test on|interview on'),
 ];
 // An event over several days, such as "18-20 December 2026". It is over after the last day.
 const DAYS = new RegExp(
   String.raw`\b\d{1,2}${ORDINAL}\s*(?:-|–|—|to)\s*(?<day>\d{1,2})${ORDINAL}[\s-]+(?<month>${MONTH})\b,?(?:\s*(?<year>\d{4}))?`,
   'i',
 );
-const ABOUT_REPLYING = /\b(?:reply|respond|rsvp|confirm (?:you|your|receipt|participation|attendance))/i;
+// Sentences about answering, or about when something was posted, do not set a deadline.
+const ABOUT_REPLYING = /\b(?:reply|respond|rsvp|get back to you|confirm (?:you|your|receipt|participation|attendance))\b/i;
+const ABOUT_THE_WORK = /\b(?:submit|submission|solution|assignment|deadline)\b/i;
+const ABOUT_POSTING = /\b(?:posted|published|shared|updated|sent) (?:by|on)\b/i;
 
 export function parseEmail(text, receivedAt = new Date()) {
   return {
@@ -143,7 +149,7 @@ export function findDeadline(text, receivedAt) {
   // "Please confirm within 2 days" is about replying, not about the work.
   const relevant = text
     .split(/(?<=[.!?])\s+|\n\s*\n/)
-    .filter((sentence) => !ABOUT_REPLYING.test(sentence))
+    .filter((sentence) => !ABOUT_POSTING.test(sentence) && (!ABOUT_REPLYING.test(sentence) || ABOUT_THE_WORK.test(sentence)))
     .join('\n');
 
   // A written date is more exact than "within N hours", so it is tried first.
@@ -157,9 +163,10 @@ export function findDeadline(text, receivedAt) {
   const lastDay = days && readDate(relevant, days, receivedAt);
   if (lastDay) return lastDay;
 
-  const within = relevant.match(/within\s+(\d{1,3})\s*(hour|day)s?/i);
+  // Business days are counted as calendar days, which errs on the early side.
+  const within = relevant.match(/within\s+(\d{1,3})\s*(?:(?:business|working)\s+)?(hour|hr|day|week)s?/i);
   if (!within) return null;
-  const hours = Number(within[1]) * (within[2].toLowerCase() === 'day' ? 24 : 1);
+  const hours = Number(within[1]) * { hour: 1, hr: 1, day: 24, week: 168 }[within[2].toLowerCase()];
   return new Date(receivedAt.getTime() + hours * 3_600_000).toISOString();
 }
 
@@ -183,7 +190,7 @@ function readDate(text, match, receivedAt) {
     d = Number(day ?? day2);
   }
 
-  const { hours, minutes } = findTime(text.slice(match.index + match[0].length));
+  const { hours, minutes } = findTime(match.groups.before ?? text.slice(match.index + match[0].length));
   const date = new Date(y ?? receivedAt.getFullYear(), m, d, hours, minutes);
   if (date.getDate() !== d || date.getMonth() !== m) return null; // e.g. 31 February
 
@@ -218,6 +225,7 @@ export function findMeeting(text, receivedAt = new Date()) {
 }
 
 function findSlot(text) {
+  const morning = /\bmorning\b/i.test(text);
   // A plain "10-12" is not a time: one side needs minutes or am/pm.
   const slot = [...text.matchAll(SLOT)].find((match) => match[2] || match[3] || match[5] || match[6]);
   if (!slot) return null;
@@ -225,31 +233,39 @@ function findSlot(text) {
   const clock = (hour, minute, half) => {
     let hours = Number(hour);
     if (half) hours = (hours % 12) + (half.toLowerCase().startsWith('p') ? 12 : 0);
-    else if (hours < 8) hours += 12; // "6:30 to 8:30" with no am or pm means the evening
+    else if (hours < 8 && !morning) hours += 12; // with no am or pm, a low hour means the evening
     return [hours, Number(minute ?? 0)];
   };
-  return { start: clock(fromHour, fromMinute, fromHalf ?? toHalf), end: clock(toHour, toMinute, toHalf ?? fromHalf) };
+  const start = clock(fromHour, fromMinute, fromHalf ?? toHalf);
+  const end = clock(toHour, toMinute, toHalf ?? fromHalf);
+  // "6:30 to 8:30": the end is in the same half of the day as the start.
+  if (!toHalf && !fromHalf && end[0] < start[0] && end[0] + 12 < 24) end[0] += 12;
+  return { start, end };
 }
 
 function findMeetingTime(text, receivedAt) {
   const plain = text.replace(/https?:\S+/g, '').replace(/\*/g, '');
-  const written = plain.match(new RegExp(DATE, 'i'));
+  const dates = [...plain.matchAll(new RegExp(DATE, 'gi'))];
   const slot = findSlot(plain);
-  const clock = plain.match(CLOCK);
+  // "6 PM" says more than a bare "8:00", so it is preferred.
+  const clock = plain.match(/\b(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\b/i) ?? plain.match(CLOCK);
   const relative = plain.match(/\b(today|tonight|tomorrow)\b/i)?.[1].toLowerCase();
-  if (!written && !slot && !clock && !relative) return { at: null, end: null };
+  if (dates.length === 0 && !slot && !clock && !relative) return { at: null, end: null };
 
   let day = new Date(receivedAt);
-  if (written) {
-    const parsed = readDate(plain, written, receivedAt);
-    // A daily invite may still quote the day the course began. The session is the day it was sent.
-    if (parsed && new Date(parsed) >= new Date(receivedAt).setHours(0, 0, 0, 0)) day = new Date(parsed);
-  } else if (relative === 'tomorrow') {
-    day.setDate(day.getDate() + 1);
-  }
+  // A daily invite may quote the day the course began, or mention an earlier class. The session
+  // is on the first date that has not passed, otherwise on the day the mail was sent.
+  const today = new Date(receivedAt).setHours(0, 0, 0, 0);
+  const coming = dates.map((match) => readDate(plain, match, receivedAt)).find((date) => date && new Date(date) >= today);
+  if (coming) day = new Date(coming);
+  else if (dates.length === 0 && relative === 'tomorrow') day.setDate(day.getDate() + 1);
 
   const on = ([hours, minutes]) => new Date(new Date(day).setHours(hours, minutes, 0, 0)).toISOString();
-  if (slot) return { at: on(slot.start), end: on(slot.end) };
+  if (slot) {
+    const end = new Date(on(slot.end));
+    if (end <= new Date(on(slot.start))) end.setDate(end.getDate() + 1); // it runs past midnight
+    return { at: on(slot.start), end: end.toISOString() };
+  }
   if (!clock) return { at: on([23, 59]), end: null };
   if (clock[3]) return { at: on([(Number(clock[1]) % 12) + (clock[3].toLowerCase() === 'p' ? 12 : 0), Number(clock[2] ?? 0)]), end: null };
   return { at: on([Number(clock[4]), Number(clock[5])]), end: null };
