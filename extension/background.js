@@ -90,7 +90,9 @@ async function readMail(interactive, choice) {
   let important = 0;
 
   try {
-    for (const id of fresh) {
+    for (const [index, id] of fresh.entries()) {
+      // The popup shows this, also when it is closed and opened again.
+      await chrome.storage.local.set({ progress: { done: index, total: fresh.length } });
       const { gmailId, sender, subject, body, receivedAt } = await getMessage(id, token);
       const from = sender.replace(/\s*<[^>]*>/, '').replaceAll('"', '');
       const address = sender.match(/<([^>]+)>/)?.[1] ?? sender;
@@ -98,6 +100,7 @@ async function readMail(interactive, choice) {
       seen.add(id);
     }
   } finally {
+    await chrome.storage.local.remove('progress');
     // Saved even if the scan stops half way, so the next one carries on from there.
     await chrome.storage.local.set({ seenIds: [...seen].slice(-5000) });
   }

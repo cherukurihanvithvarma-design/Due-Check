@@ -45,6 +45,12 @@ function showPickers() {
   showStatus('');
 }
 
+function showProgress(progress) {
+  if (!progress) return;
+  $('scan').disabled = true;
+  showStatus(`Reading ${progress.done + 1} of ${progress.total}. You can close this; it carries on.`);
+}
+
 async function scan() {
   const choice = chosen();
   try {
@@ -81,6 +87,14 @@ $('from').value = `${today.slice(0, 7)}-01`;
 
 $('scan-type').addEventListener('change', showPickers);
 $('scan').addEventListener('click', scan);
+
+// A scan may already be running from before the popup was opened.
+chrome.storage.local.get('progress').then(({ progress }) => showProgress(progress));
+chrome.storage.onChanged.addListener((changes) => {
+  if (!changes.progress) return;
+  showProgress(changes.progress.newValue);
+  if (!changes.progress.newValue) $('scan').disabled = false;
+});
 $('retry').addEventListener('click', refresh);
 $('app').addEventListener('click', () => chrome.tabs.create({ url: APP }));
 refresh();
