@@ -6,6 +6,8 @@ const NUMBERED = /^\s*\d{1,2}[.)]\s+(.+)$/;
 // Some mails list things as plain lines under "Please submit the following:".
 const LIST_INTRO = /(?:following|submit|include|provide|contain|complete)[^.:]{0,60}:\s*$/i;
 const NOT_AN_ITEM = /^(?:you|we|please|important|note|the submission)\b/i;
+const SUBMIT_HEADING = /^(?:[\w ]{0,20}submission requirements|please submit the following)\b/i;
+const NEXT_HEADING = /^(?:evaluation|submission deadline|selection|marking)\b/i;
 const MARKS = /\d\s*(?:%|points?|marks?)$/i;
 
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july',
@@ -77,8 +79,16 @@ export function findLink(text) {
   return (wanted ?? links[0])?.url ?? '';
 }
 
+/** A long brief lists many requirements. If it says what to submit, only that part is the checklist. */
+function submissionSection(lines) {
+  const start = lines.findIndex((line) => SUBMIT_HEADING.test(line.trim()));
+  if (start === -1) return lines;
+  const length = lines.slice(start + 1).findIndex((line) => NEXT_HEADING.test(line.trim()));
+  return lines.slice(start, length === -1 ? undefined : start + 1 + length);
+}
+
 export function findChecklist(text) {
-  const lines = text.split(/\r?\n/).filter((line) => line.trim() !== '');
+  const lines = submissionSection(text.split(/\r?\n/).filter((line) => line.trim() !== ''));
   const items = [];
 
   const add = (raw) => {

@@ -29,6 +29,12 @@ describe('mail parser', () => {
     assert.equal(findLink('See https://example.com/about. Apply here: https://example.com/x?id=1.'), 'https://example.com/x?id=1');
   });
 
+  it('uses only the submission section of a long brief', () => {
+    const text = 'Requirements\n- Explore the product\nSubmission Requirements\n- A report\n- A demo\nEvaluation\n- Quality';
+
+    assert.deepEqual(findChecklist(text), ['A report', 'A demo']);
+  });
+
   it('skips a tracking link too long to store', () => {
     assert.equal(findLink(`Register: https://example.com/${'x'.repeat(1200)}`), '');
   });
