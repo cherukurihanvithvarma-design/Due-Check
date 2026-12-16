@@ -23,7 +23,7 @@ export default function MailList({ mails }) {
                 <span className="title">{mail.title}</span>
                 <span className="snippet">{mail.highlights[0] ?? mail.category}</span>
               </span>
-              {flag && <span className={flag.expired ? 'chip expired' : 'chip'}>{flag.label}</span>}
+              {flag && <span className={flag.expired ? 'chip expired' : 'chip'} title={flag.hint}>{flag.label}</span>}
               {due && (
                 <span className="when" title={formatDate(due)}>
                   {past ? formatDate(due) : timeLeft(due, now).label}

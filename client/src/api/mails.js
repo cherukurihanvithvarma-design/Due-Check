@@ -1,7 +1,7 @@
 import { request } from './client.js';
 
 export const analyseMail = (body) => request('/mails/analyse', { method: 'POST', body });
-export const listMails = () => request('/mails');
+export const listMails = (range) => request(range ? `/mails?${new URLSearchParams(range)}` : '/mails');
 export const getInsights = () => request('/mails/insights');
 export const getMail = (id) => request(`/mails/${id}`);
 export const createMail = (body) => request('/mails', { method: 'POST', body });

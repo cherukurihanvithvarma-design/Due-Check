@@ -39,7 +39,12 @@ export async function analyseMail(req, res) {
 }
 
 export async function listMails(req, res) {
-  const [found, learned] = await Promise.all([Mail.find().sort({ createdAt: -1 }).limit(300), loadLearned()]);
+  const received = dateRange(req.query);
+  // A chosen range shows everything from those days; otherwise the most recent mail.
+  const query = received
+    ? Mail.find({ receivedAt: received }).sort({ receivedAt: -1 }).limit(1000)
+    : Mail.find().sort({ createdAt: -1 }).limit(300);
+  const [found, learned] = await Promise.all([query, loadLearned()]);
   const mails = found.map((mail) => view(mail, learned));
   // Most serious first; then the one most like what you taught; then the nearest deadline.
   const due = (mail) => new Date(mail.deadline ?? mail.meeting?.at ?? 8.64e15).getTime();
@@ -57,7 +62,7 @@ export async function getMail(req, res) {
 /** Saves a mail you pasted. These are the examples the app watches for. */
 export async function createMail(req, res) {
   if (typeof req.body?.text === 'string') requireMail(req.body.text);
-  const mail = await Mail.create({ ...pick(req.body, FIELDS), source: 'taught', confirmed: true });
+  const mail = await Mail.create({ ...pick(req.body, FIELDS), source: 'taught', confirmed: true, receivedAt: new Date() });
   res.status(201).json(await viewOne(mail));
 }
 
@@ -131,6 +136,18 @@ export async function insights(req, res) {
     Mail.countDocuments({ source: { $ne: 'scanned' } }),
   ]);
   res.json({ total, categories, senders });
+}
+
+/** `after` and `before` are times; returns the matching database condition, or null. */
+function dateRange({ after, before }) {
+  const range = {};
+  for (const [name, value, operator] of [['after', after, '$gte'], ['before', before, '$lt']]) {
+    if (value === undefined) continue;
+    const date = new Date(typeof value === 'string' ? value : NaN);
+    if (Number.isNaN(date.getTime())) throw new HttpError(400, `"${name}" is not a valid date`);
+    range[operator] = date;
+  }
+  return Object.keys(range).length ? range : null;
 }
 
 function requireMail(text) {

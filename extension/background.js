@@ -108,6 +108,12 @@ async function readMail(interactive, choice) {
   if (choice.type === 'new') await chrome.storage.local.set({ lastScan: startedAt });
   await chrome.alarms.create(ALARM, { periodInMinutes: 360 }); // every six hours
 
+  // For a chosen month or dates, show everything from those days, including mail scanned before.
+  if (interactive && choice.type !== 'new') {
+    const day = (seconds) => new Date(seconds * 1000).toLocaleDateString('en-CA'); // yyyy-mm-dd
+    chrome.tabs.create({ url: `${APP}/?from=${day(range.after)}&to=${day(range.before - 1)}` });
+  }
+
   if (important > 0) {
     chrome.notifications.create({
       type: 'basic',

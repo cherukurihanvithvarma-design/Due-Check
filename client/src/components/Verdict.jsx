@@ -14,7 +14,7 @@ export default function Verdict({ mail }) {
   return (
     <div className={`verdict ${severity.level}`}>
       <span className="flag">{LEVELS[severity.level]}</span>
-      {flag && <span className={flag.expired ? 'chip expired' : 'chip'}>{flag.label}</span>}
+      {flag && <span className={flag.expired ? 'chip expired' : 'chip'} title={flag.hint}>{flag.label}</span>}
       <p className="what">{title}</p>
       <p className="muted">
         {category}

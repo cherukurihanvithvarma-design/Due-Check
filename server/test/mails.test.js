@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { timeFromGmailId } from '../src/services/receivedAt.js';
 import { useTestApp } from './helpers.js';
 
 const soon = () => new Date(Date.now() + 24 * 3_600_000).toISOString();
@@ -124,6 +125,23 @@ describe('mails API', () => {
 
       assert.equal(mail.severity.level, 'low', title);
     }
+  });
+
+  it('lists the mail received between two times', async () => {
+    const send = (gmailId, receivedAt) =>
+      api.post('/api/mails/ingest').send({ gmailId, from: 'Office', text: `Subject: ${gmailId}\nNotice`, receivedAt });
+    await send('early', '2026-11-05T10:00:00Z');
+    await send('inside', '2026-12-03T10:00:00Z');
+
+    const list = await api.get('/api/mails?after=2026-12-01T00:00:00Z&before=2026-12-08T00:00:00Z');
+
+    assert.deepEqual(list.body.map((mail) => mail.gmailId), ['inside']);
+    assert.equal((await api.get('/api/mails?after=soon')).status, 400);
+  });
+
+  it('reads the arrival time from a Gmail id', () => {
+    assert.equal(timeFromGmailId('1a27e2271b6d1ad4').getTime(), 0x1a27e2271b6);
+    assert.equal(timeFromGmailId('not-an-id'), null);
   });
 
   it('ticks, adds and protects newer changes', async () => {

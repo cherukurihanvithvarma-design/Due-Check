@@ -25,3 +25,16 @@ export function timeLeft(deadline, now = Date.now()) {
     urgency: difference < 0 ? 'overdue' : difference < 24 * 3_600_000 ? 'soon' : 'ok',
   };
 }
+
+/** Two "yyyy-mm-dd" days, both included, as the times the API expects. Null if neither is set. */
+export function toRange(from, to) {
+  const range = {};
+  const start = new Date(`${from}T00:00`);
+  const end = new Date(`${to}T00:00`);
+  if (from && !Number.isNaN(start.getTime())) range.after = start.toISOString();
+  if (to && !Number.isNaN(end.getTime())) {
+    end.setDate(end.getDate() + 1);
+    range.before = end.toISOString();
+  }
+  return range.after || range.before ? range : null;
+}
