@@ -2,6 +2,11 @@ import { CATEGORIES } from './categories.js';
 
 const PRESSING = /\b(mandatory|compulsory|urgent|immediately|last date|final (?:call|reminder)|without fail|strictly)\b/i;
 
+// Automated alerts, sign-in codes and adverts. They stay at the bottom unless you say otherwise.
+const ROUTINE =
+  /viewed your profile|new invitations?|recently posted|just posted|you may know|and \d+ more jobs|others? (?:are|is) hiring|are hiring interns|hired near you|(?:verification|security|single-use) code|security alert|verify your email|terms of service|policy reminder|shared some google account|memories from|\d+% off|coupon|best deal|exclusive deal|cyber (?:week|monday)/i;
+// Without a date, a mail is flagged only if its opening says something like this.
+const NEEDS_YOU = /shortlisted|you (?:have been|are) selected|interview|offer letter|hall ticket|report (?:to|at)|mandatory/i;
 const CLEARLY_IMPORTANT = 0.3; // distance from the model's boundary
 
 /** How serious a mail is right now, with the reasons. Worked out on each read, as time passes. */
@@ -11,6 +16,11 @@ export function severity(mail, now = new Date(), { related = { count: 0 }, score
   const deadline = mail.deadline ?? meeting?.at;
   if (done) return { level: 'done', reasons: [] };
   if (important === false) return { level: 'low', reasons: ['You marked this as not important'] };
+
+  const opening = `${mail.title} ${text?.slice(0, 400)}`;
+  if (important !== true && !meeting && ROUTINE.test(opening)) {
+    return { level: 'low', reasons: ['A routine alert, code or advert'] };
+  }
 
   const reasons = [];
   let points = CATEGORIES[category]?.weight ?? 1; // your own kinds count as worth a look
@@ -44,6 +54,15 @@ export function severity(mail, now = new Date(), { related = { count: 0 }, score
     points = Math.max(points, 2);
     reasons.push('Reads like mail that matters to you');
   }
+
+  // Being about jobs, or resembling mail you taught, is not enough by itself.
+  // A mailing list (it offers to unsubscribe you) has to say so in its subject.
+  const bulk = /unsubscribe/i.test(text ?? '');
+  const earned =
+    deadline ||
+    important ||
+    (bulk ? NEEDS_YOU.test(mail.title ?? '') : CATEGORIES[category]?.weight === 2 || NEEDS_YOU.test(opening));
+  if (!earned) return { level: 'low', reasons };
 
   return { level: points >= 4 ? 'high' : points >= 2 ? 'medium' : 'low', reasons };
 }

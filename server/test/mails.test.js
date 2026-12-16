@@ -118,6 +118,14 @@ describe('mails API', () => {
     assert.equal(no.body.severity.level, 'low');
   });
 
+  it('keeps routine alerts and codes at the bottom', async () => {
+    for (const title of ['1 person viewed your profile', 'Your verification code', 'Network Engineer at Sample and 12 more jobs']) {
+      const mail = await create({ title, category: 'Assignment', deadline: null });
+
+      assert.equal(mail.severity.level, 'low', title);
+    }
+  });
+
   it('ticks, adds and protects newer changes', async () => {
     const mail = await create();
     await api.patch(`/api/mails/${mail._id}/checklist/${mail.checklist[0]._id}`).send({ done: true });
