@@ -14,6 +14,11 @@ export async function ingestMail(mail) {
   return ['high', 'medium'].includes(saved.severity.level);
 }
 
+/** Tells the tracker which recent mails are still unread, so the rest count as opened. */
+export async function sendUnread(since, ids) {
+  await send('/mails/unread', { since, ids });
+}
+
 async function send(path, body, alsoAllowed = []) {
   let response;
   try {

@@ -4,6 +4,7 @@ import { findMeeting } from '../services/emailParser.js';
 import { countRelated } from '../services/familiarity.js';
 import { findHighlights } from '../services/highlights.js';
 import { importanceScore } from '../services/importance.js';
+import { isOrganisation } from '../services/organisation.js';
 import { looksLikeMail } from '../services/pastedMail.js';
 import { severity } from '../services/severity.js';
 import { HttpError } from '../utils/httpError.js';
@@ -22,6 +23,7 @@ function view(mail, { taught, model }) {
   return {
     ...mail.toObject(),
     meeting,
+    organisation: isOrganisation(mail),
     highlights: findHighlights(mail.text),
     related,
     severity: severity({ ...mail.toObject(), meeting }, new Date(), { related, score }),
@@ -62,7 +64,7 @@ export async function getMail(req, res) {
 /** Saves a mail you pasted. These are the examples the app watches for. */
 export async function createMail(req, res) {
   if (typeof req.body?.text === 'string') requireMail(req.body.text);
-  const mail = await Mail.create({ ...pick(req.body, FIELDS), source: 'taught', confirmed: true, receivedAt: new Date() });
+  const mail = await Mail.create({ ...pick(req.body, FIELDS), source: 'taught', confirmed: true, seen: true, receivedAt: new Date() });
   res.status(201).json(await viewOne(mail));
 }
 
@@ -93,6 +95,28 @@ export async function updateMail(req, res) {
   if (req.body?.teach === true) mail.source = 'taught';
   await mail.save();
   res.json(await viewOne(mail));
+}
+
+// Opening a mail is not an edit: it leaves updatedAt alone, so nothing is retrained.
+export async function markSeen(req, res) {
+  await Mail.updateOne({ _id: req.params.id }, { seen: true }, { timestamps: false });
+  res.status(204).end();
+}
+
+/** The extension lists what is still unread in Gmail; other scanned mail has been opened. */
+export async function syncUnread(req, res) {
+  const { since, ids } = req.body ?? {};
+  const after = new Date(typeof since === 'string' ? since : NaN);
+  if (Number.isNaN(after.getTime())) throw new HttpError(400, '"since" is not a valid date');
+  if (!Array.isArray(ids) || !ids.every((id) => typeof id === 'string')) {
+    throw new HttpError(400, '"ids" must be a list of Gmail ids');
+  }
+  await Mail.updateMany(
+    { source: 'scanned', receivedAt: { $gte: after }, gmailId: { $nin: ids } },
+    { seen: true },
+    { timestamps: false },
+  );
+  res.status(204).end();
 }
 
 export async function addChecklistItem(req, res) {

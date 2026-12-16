@@ -9,7 +9,7 @@ describe('countdown text', () => {
   it('shows days, hours or minutes and how urgent it is', () => {
     assert.deepEqual(timeLeft(after(50), now), { label: '2d 2h left', urgency: 'ok' });
     assert.deepEqual(timeLeft(after(5.5), now), { label: '5h 30m left', urgency: 'soon' });
-    assert.deepEqual(timeLeft(after(0.25), now), { label: '15m left', urgency: 'soon' });
+    assert.deepEqual(timeLeft(after(0.25), now), { label: '15m 0s left', urgency: 'soon' });
   });
 
   it('says how late an overdue one is', () => {

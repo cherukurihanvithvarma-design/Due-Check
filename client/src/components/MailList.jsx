@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { updateMail } from '../api/mails.js';
+import { markSeen, updateMail } from '../api/mails.js';
+import { useNow } from '../hooks/useNow.js';
 import { arrived, formatDate } from '../utils/date.js';
 import { gmailUrl, linkFlag } from '../utils/flags.js';
 import { ErrorMessage } from './States.jsx';
@@ -13,7 +14,7 @@ const hue = (name) => [...name].reduce((sum, letter) => sum + letter.charCodeAt(
  * when `onChange` is given.
  */
 export default function MailList({ mails, onChange }) {
-  const [now] = useState(() => Date.now());
+  const now = useNow(mails.map((mail) => mail.deadline ?? mail.meeting?.at));
   const [error, setError] = useState(null);
 
   async function change(id, body) {
@@ -64,7 +65,7 @@ export default function MailList({ mails, onChange }) {
                     <button type="button" title={starred ? 'Remove star' : 'Important to me'} aria-label="Important to me" aria-pressed={starred} onClick={() => change(mail._id, { important: starred ? null : true })}>
                       {starred ? '★' : '☆'}
                     </button>
-                    <a title="Open in Gmail" aria-label="Open in Gmail" href={gmailUrl(mail)} target="_blank" rel="noreferrer">↗</a>
+                    <a title="Open in Gmail" aria-label="Open in Gmail" href={gmailUrl(mail)} target="_blank" rel="noreferrer" onClick={() => markSeen(mail._id).then(onChange, () => {})}>↗</a>
                   </span>
                 )}
               </span>

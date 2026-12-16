@@ -1,18 +1,16 @@
-import { formatDate } from './date.js';
+import { formatDate, timeLeft } from './date.js';
 
 const HOUR = 3_600_000;
 
 const DAY = 24 * HOUR;
 
-const amount = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
-
 /** A friendly countdown for something still ahead: the closer it is, the louder. */
-function countdown(left) {
-  if (left < DAY) return { emoji: '🔥', words: `${amount(Math.max(1, Math.floor(left / HOUR)), 'hour')} left`, tone: 'hot' };
-  const days = Math.floor(left / DAY);
-  if (days < 4) return { emoji: '⚡', words: `${amount(days, 'day')} left`, tone: 'warm' };
-  if (days < 15) return { emoji: '📅', words: `${days} days to go`, tone: 'calm' };
-  return { emoji: '🌱', words: `no rush, ${days} days`, tone: 'calm' };
+function countdown(time, now) {
+  const days = (new Date(time) - now) / DAY;
+  const words = timeLeft(time, now).label;
+  if (days < 1) return { emoji: '🔥', words, tone: 'hot' };
+  if (days < 4) return { emoji: '⚡', words, tone: 'warm' };
+  return { emoji: days < 15 ? '📅' : '🌱', words, tone: 'calm' };
 }
 
 /**
@@ -29,17 +27,16 @@ export function linkFlag(mail, now) {
     const when = formatDate(meeting.at);
     if (now > starts + HOUR) return { emoji: '👻', label: 'Meeting over', hint: `Link expired. It was ${when}.`, tone: 'gone', expired: true };
     if (now >= starts) return { emoji: '🔴', label: 'Live now, jump in', hint: `Started ${when}`, tone: 'hot' };
-    const { words, tone } = countdown(starts - now);
+    const { words, tone } = countdown(meeting.at, now);
     return { emoji: '🎥', label: `Meeting, ${words}`, hint: `Join at ${when}`, tone };
   }
 
   if (!deadline) return null;
   const when = formatDate(deadline);
   const what = link ? 'Link' : 'Deadline';
-  const left = new Date(deadline).getTime() - now;
-  if (left < 0) return { emoji: '👻', label: `${what} expired`, hint: `Closed ${when}`, tone: 'gone', expired: true };
-  const { emoji, words, tone } = countdown(left);
-  return { emoji, label: `${words[0].toUpperCase()}${words.slice(1)}`, hint: `${what} live until ${when}`, tone };
+  if (new Date(deadline).getTime() < now) return { emoji: '👻', label: `${what} expired`, hint: `Closed ${when}`, tone: 'gone', expired: true };
+  const { emoji, words, tone } = countdown(deadline, now);
+  return { emoji, label: words, hint: `${what} live until ${when}`, tone };
 }
 
 /** Opens the mail in Gmail: directly when it was scanned, otherwise by searching its title. */

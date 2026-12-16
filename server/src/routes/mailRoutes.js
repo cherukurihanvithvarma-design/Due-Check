@@ -9,8 +9,10 @@ router.param('itemId', validateId);
 router.post('/analyse', controller.analyseMail);
 router.post('/ingest', controller.ingestMail);
 router.get('/insights', controller.insights);
+router.post('/unread', controller.syncUnread);
 router.route('/').get(controller.listMails).post(controller.createMail);
 router.route('/:id').get(controller.getMail).patch(controller.updateMail).delete(controller.deleteMail);
+router.put('/:id/seen', controller.markSeen);
 router.post('/:id/checklist', controller.addChecklistItem);
 router.patch('/:id/checklist/:itemId', controller.updateChecklistItem);
 

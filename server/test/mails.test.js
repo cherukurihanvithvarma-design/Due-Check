@@ -144,6 +144,25 @@ describe('mails API', () => {
     assert.equal(timeFromGmailId('not-an-id'), null);
   });
 
+  it('flags company mail until it is opened', async () => {
+    const send = (gmailId, address, receivedAt = new Date().toISOString()) =>
+      api.post('/api/mails/ingest').send({ gmailId, from: 'Recruitment', address, text: 'Subject: Process update\nYour profile is being reviewed.', receivedAt });
+
+    const fresh = await send('c1', 'hr@accenture.com');
+    const old = await send('c2', 'hr@accenture.com', '2025-01-01T00:00:00Z');
+    const board = await send('c3', 'jobs@linkedin.com');
+
+    assert.equal(fresh.body.mail.severity.level, 'medium');
+    assert.equal(old.body.mail.severity.level, 'low');
+    assert.equal(board.body.mail.severity.level, 'low');
+
+    // Nothing is unread any more, so the mail counts as opened.
+    await api.post('/api/mails/unread').send({ since: '2026-01-01T00:00:00Z', ids: [] }).expect(204);
+    const opened = await api.get(`/api/mails/${fresh.body.mail._id}`);
+    assert.equal(opened.body.severity.level, 'low');
+    await api.post('/api/mails/unread').send({ since: 'soon', ids: [] }).expect(400);
+  });
+
   it('ticks, adds and protects newer changes', async () => {
     const mail = await create();
     await api.patch(`/api/mails/${mail._id}/checklist/${mail.checklist[0]._id}`).send({ done: true });

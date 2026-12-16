@@ -7,9 +7,13 @@ import { useLoad } from '../hooks/useLoad.js';
 import { useTitle } from '../hooks/useTitle.js';
 import { toRange } from '../utils/date.js';
 
-const HEADINGS = { high: '🔥 Do these first', medium: '⏳ On the horizon', low: '📬 Everything else', missed: '🫠 Slipped past' };
-// Important first, ordinary mail below it, and what has already passed at the very bottom.
-const ORDER = ['high', 'medium', 'low', 'missed'];
+const HEADINGS = { high: '🔥 Do these first', medium: '⏳ On the horizon', company: '🏢 From companies and college', low: '📬 Everything else', missed: '🫠 Slipped past' };
+// Important first. In the ordinary mail, companies and college come before the rest.
+const ORDER = ['high', 'medium', 'company', 'low', 'missed'];
+
+function groupOf({ severity: { level }, organisation }) {
+  return organisation && (level === 'low' || level === 'missed') ? 'company' : level;
+}
 
 export default function Flagged() {
   // The dates live in the address, so the extension can open this page already filtered.
@@ -49,7 +53,7 @@ export default function Flagged() {
       )}
 
       {ORDER.map((level) => {
-        const group = mails.filter((mail) => mail.severity.level === level);
+        const group = mails.filter((mail) => groupOf(mail) === level);
         return (
           group.length > 0 && (
             <section key={level} className={`group ${level}`}>

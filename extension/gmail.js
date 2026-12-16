@@ -10,12 +10,12 @@ export async function getToken(interactive) {
 const MOST = 500; // one scan never reads more than this
 
 /** Ids of the mail between two times, spam included. Newest first. */
-export async function listIds(token, { after, before }) {
+export async function listIds(token, { after, before }, { extra = '', most = MOST } = {}) {
   const ids = [];
   let pageToken = '';
   do {
     const query = new URLSearchParams({
-      q: `after:${after}${before ? ` before:${before}` : ''} -in:trash -in:sent -in:drafts`,
+      q: `after:${after}${before ? ` before:${before}` : ''} -in:trash -in:sent -in:drafts ${extra}`,
       includeSpamTrash: 'true',
       maxResults: '100',
       ...(pageToken && { pageToken }),
@@ -23,9 +23,9 @@ export async function listIds(token, { after, before }) {
     const data = await call(`${BASE}?${query}`, token);
     ids.push(...(data.messages ?? []).map((message) => message.id));
     pageToken = data.nextPageToken;
-  } while (pageToken && ids.length < MOST);
+  } while (pageToken && ids.length < most);
 
-  return { ids: ids.slice(0, MOST), cut: Boolean(pageToken) };
+  return { ids: ids.slice(0, most), cut: Boolean(pageToken) };
 }
 
 /** The sender, subject and text of one message. Attachments are not downloaded. */

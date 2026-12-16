@@ -16,8 +16,10 @@ export function timeLeft(deadline, now = Date.now()) {
   const days = Math.floor(minutes / 1440);
   const hours = Math.floor((minutes % 1440) / 60);
 
-  let amount = `${minutes % 60}m`;
-  if (hours) amount = `${hours}h ${amount}`;
+  // Two units, getting finer as the time runs out.
+  const seconds = Math.floor(Math.abs(difference) / 1000) % 60;
+  let amount = `${minutes % 60}m ${seconds}s`;
+  if (hours) amount = `${hours}h ${minutes % 60}m`;
   if (days) amount = `${days}d ${hours}h`;
 
   return {

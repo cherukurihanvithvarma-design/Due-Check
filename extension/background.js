@@ -1,4 +1,4 @@
-import { getMails, ingestMail } from './api.js';
+import { getMails, ingestMail, sendUnread } from './api.js';
 import { dueReminders } from './remind.js';
 import { getMessage, getToken, listIds } from './gmail.js';
 import { scanRange } from './range.js';
@@ -77,6 +77,14 @@ function scan(interactive, choice) {
   return running;
 }
 
+/** Notes which of the last 30 days' mails you have opened in Gmail since. */
+async function syncUnread(token) {
+  const after = Math.floor(Date.now() / 1000) - 30 * 86_400;
+  const unread = await listIds(token, { after }, { extra: 'is:unread', most: 3000 });
+  // With an incomplete list, unread mail would be mistaken for opened mail.
+  if (!unread.cut) await sendUnread(new Date(after * 1000).toISOString(), unread.ids);
+}
+
 async function readMail(interactive, choice) {
   const { seenIds = [], lastScan } = await chrome.storage.local.get(['seenIds', 'lastScan']);
   const range = scanRange(choice, lastScan);
@@ -104,6 +112,8 @@ async function readMail(interactive, choice) {
     // Saved even if the scan stops half way, so the next one carries on from there.
     await chrome.storage.local.set({ seenIds: [...seen].slice(-5000) });
   }
+
+  await syncUnread(token);
 
   if (choice.type === 'new') await chrome.storage.local.set({ lastScan: startedAt });
   await chrome.alarms.create(ALARM, { periodInMinutes: 360 }); // every six hours

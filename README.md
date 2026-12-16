@@ -112,6 +112,8 @@ These reviews were done on the first version of the project, an assignment track
 
 ## Known limitations
 
+- Companies are recognised from a short built-in list, college addresses and placement words in the subject. Others get no priority until you teach or mark their mail.
+- Whether a scanned mail has been opened in Gmail is checked only when a scan runs, for the last 30 days.
 **Reading mail**
 - Facts are found with fixed rules for English mail, so check them before keeping a mail.
 - The classifier starts from a few examples and is often unsure until you have kept some mail. It

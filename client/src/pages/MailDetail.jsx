@@ -1,6 +1,6 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { addItem, deleteMail, getMail, setItemDone, updateMail } from '../api/mails.js';
+import { addItem, deleteMail, getMail, markSeen, setItemDone, updateMail } from '../api/mails.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import MailFields from '../components/MailFields.jsx';
 import { ErrorMessage, Loading } from '../components/States.jsx';
@@ -21,6 +21,9 @@ export default function MailDetail() {
   const [newItem, setNewItem] = useState('');
   const [now] = useState(() => Date.now());
   useTitle(mail?.title);
+  useEffect(() => {
+    markSeen(id).catch(() => {}); // only affects ranking, so a failure can pass quietly
+  }, [id]);
 
   if (loading) return <Loading />;
   if (error) return <ErrorMessage message={error} onRetry={reload} />;

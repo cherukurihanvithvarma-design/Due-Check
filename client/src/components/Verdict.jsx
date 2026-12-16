@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useNow } from '../hooks/useNow.js';
 import { LEVELS } from '../utils/categories.js';
 import { formatDate, timeLeft } from '../utils/date.js';
 import { linkFlag } from '../utils/flags.js';
@@ -6,9 +6,9 @@ import { linkFlag } from '../utils/flags.js';
 /** The answer at a glance: what it is, how serious, by when, and the lines that matter. */
 export default function Verdict({ mail }) {
   const { title, category, from, deadline, severity, highlights } = mail;
-  const [now] = useState(() => Date.now());
   const late = severity.level === 'missed';
   const due = deadline ?? mail.meeting?.at;
+  const now = useNow([due]);
   const flag = linkFlag(mail, now);
 
   return (

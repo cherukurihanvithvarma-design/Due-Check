@@ -1,12 +1,14 @@
 import { CATEGORIES } from './categories.js';
+import { isOrganisation } from './organisation.js';
 
 const PRESSING = /\b(mandatory|compulsory|urgent|immediately|last date|final (?:call|reminder)|without fail|strictly)\b/i;
 
 // Automated alerts, sign-in codes and adverts. They stay at the bottom unless you say otherwise.
 const ROUTINE =
-  /viewed your profile|new invitations?|recently posted|just posted|you may know|and \d+ more jobs|others? (?:are|is) hiring|are hiring interns|hired near you|(?:verification|security|single-use) code|security alert|verify your email|terms of service|policy reminder|shared some google account|memories from|\d+% off|coupon|best deal|exclusive deal|cyber (?:week|monday)/i;
+  /viewed your profile|new invitations?|recently posted|just posted|you may know|and \d+ more jobs|others? (?:are|is) hiring|are hiring interns|hired near you|(?:verification|security|single-use) code|security alert|verify your email|email id verification|reset password|terms of service|policy reminder|shared some google account|memories from|\d+% off|coupon|best deal|exclusive deal|cyber (?:week|monday)/i;
 // Without a date, a mail is flagged only if its opening says something like this.
 const NEEDS_YOU = /shortlisted|you (?:have been|are) selected|interview|offer letter|hall ticket|report (?:to|at)|mandatory/i;
+const FRESH = 30 * 24 * 3_600_000; // older mail is no longer waited on
 const CLEARLY_IMPORTANT = 0.3; // distance from the model's boundary
 
 /** How serious a mail is right now, with the reasons. Worked out on each read, as time passes. */
@@ -55,12 +57,20 @@ export function severity(mail, now = new Date(), { related = { count: 0 }, score
     reasons.push('Reads like mail that matters to you');
   }
 
+  const waiting =
+    mail.seen !== true && now - new Date(mail.receivedAt ?? mail.createdAt ?? now) < FRESH && isOrganisation(mail);
+  if (waiting) {
+    points = Math.max(points, 2);
+    reasons.push('From a company or college, not opened yet');
+  }
+
   // Being about jobs, or resembling mail you taught, is not enough by itself.
   // A mailing list (it offers to unsubscribe you) has to say so in its subject.
   const bulk = /unsubscribe/i.test(text ?? '');
   const earned =
     deadline ||
     important ||
+    waiting ||
     // A guessed kind on a scanned mail is too weak on its own; one you confirmed is not.
     (mail.confirmed !== false && CATEGORIES[category]?.weight === 2) ||
     NEEDS_YOU.test(bulk ? (mail.title ?? '') : opening);
