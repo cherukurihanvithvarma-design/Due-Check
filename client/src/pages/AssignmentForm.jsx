@@ -57,6 +57,7 @@ function Fields({ id, initial }) {
     setSaving(true);
 
     const body = {
+      updatedAt: form.updatedAt,
       company: form.company,
       role: form.role,
       deadline: form.deadline ? new Date(form.deadline).toISOString() : '',

@@ -105,6 +105,33 @@ describe('updating and deleting', () => {
     assert.equal(response.body.status, 'in_progress');
   });
 
+  it('adds one item without undoing ticks made elsewhere', async () => {
+    const { _id, checklist } = await create();
+    await api.patch(`/api/assignments/${_id}/checklist/${checklist[0]._id}`).send({ done: true });
+
+    const response = await api.post(`/api/assignments/${_id}/checklist`).send({ text: 'Record a demo' });
+
+    assert.equal(response.status, 201);
+    assert.deepEqual(response.body.checklist.map((item) => item.done), [true, false, false]);
+    assert.equal((await api.post(`/api/assignments/${_id}/checklist`).send({})).status, 400);
+  });
+
+  it('rejects an edit made from an out-of-date copy', async () => {
+    const loaded = await create();
+    await api.patch(`/api/assignments/${loaded._id}/checklist/${loaded.checklist[0]._id}`).send({ done: true });
+
+    const response = await api.patch(`/api/assignments/${loaded._id}`).send(loaded);
+
+    assert.equal(response.status, 409);
+  });
+
+  it('returns 404 for a checklist item that does not exist', async () => {
+    const { _id } = await create();
+    const response = await api.patch(`/api/assignments/${_id}/checklist/${_id}`).send({ done: true });
+
+    assert.equal(response.status, 404);
+  });
+
   it('will not add an open item to a submitted assignment', async () => {
     const { _id } = await create({ checklist: [], status: 'submitted' });
 

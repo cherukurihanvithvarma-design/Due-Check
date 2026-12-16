@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { deleteAssignment, getAssignment, setItemDone, updateAssignment } from '../api/assignments.js';
+import { addItem, deleteAssignment, getAssignment, setItemDone, updateAssignment } from '../api/assignments.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import Countdown from '../components/Countdown.jsx';
 import Pace from '../components/Pace.jsx';
@@ -39,15 +39,11 @@ export default function AssignmentDetail() {
     }
   }
 
-  async function addItem(event) {
+  async function submitItem(event) {
     event.preventDefault();
     const text = newItem.trim();
     if (!text) return;
-
-    const changes = { checklist: [...assignment.checklist, { text }] };
-    // New work means it is no longer finished.
-    if (assignment.status === 'submitted') changes.status = 'in_progress';
-    if (await run(() => updateAssignment(id, changes))) setNewItem('');
+    if (await run(() => addItem(id, text))) setNewItem('');
   }
 
   function remove() {
@@ -90,7 +86,7 @@ export default function AssignmentDetail() {
             </li>
           ))}
         </ul>
-        <form className="add-item" onSubmit={addItem}>
+        <form className="add-item" onSubmit={submitItem}>
           <input
             aria-label="New checklist item"
             placeholder="Add something you have to send"

@@ -13,6 +13,9 @@ export async function saveKeywords(req, res) {
   if (!Array.isArray(words) || !Array.isArray(senders)) {
     throw new HttpError(400, '"words" and "senders" must both be lists');
   }
+  if (![...words, ...senders].every((entry) => typeof entry === 'string' && entry.length <= 100)) {
+    throw new HttpError(400, 'Each word or sender must be text of at most 100 characters');
+  }
 
   const keywords = (await Keywords.findById('pinned')) ?? new Keywords();
   keywords.words = clean(words);
@@ -30,5 +33,5 @@ export async function createScanLog(req, res) {
 
 /** Drop blanks and repeats. */
 function clean(list) {
-  return [...new Set(list.map((entry) => String(entry).trim().toLowerCase()).filter(Boolean))];
+  return [...new Set(list.map((entry) => entry.trim().toLowerCase()).filter(Boolean))];
 }

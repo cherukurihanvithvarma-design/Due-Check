@@ -38,10 +38,24 @@ export async function createAssignment(req, res) {
 
 export async function updateAssignment(req, res) {
   const assignment = await findOr404(req.params.id);
+  // An edit form sends the time of the copy it loaded, so it cannot silently undo newer changes.
+  const loadedAt = req.body?.updatedAt;
+  if (loadedAt && loadedAt !== assignment.updatedAt.toISOString()) {
+    throw new HttpError(409, 'This assignment changed somewhere else. Reload the page and try again.');
+  }
   assignment.set(pick(req.body, FIELDS));
   await assignment.validate();
   assertCanSubmit(assignment);
   res.json(await assignment.save());
+}
+
+/** Adds one item without resending the list, so ticks made elsewhere are kept. */
+export async function addChecklistItem(req, res) {
+  const assignment = await findOr404(req.params.id);
+  assignment.checklist.push({ text: req.body?.text });
+  // New work means it is no longer finished.
+  if (assignment.status === 'submitted') assignment.status = 'in_progress';
+  res.status(201).json(await assignment.save());
 }
 
 export async function updateChecklistItem(req, res) {

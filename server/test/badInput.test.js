@@ -33,6 +33,13 @@ describe('unexpected input gets a 400, never a server error', () => {
   it('mail routes reject bad shapes', async () => {
     assert.equal((await api.post('/api/flagged').send([1, 2])).status, 400);
     assert.equal((await api.post('/api/scan-logs').send({ checked: 'many' })).status, 400);
-    assert.equal((await api.put('/api/keywords').send({ words: [{ a: 1 }], senders: [] })).status, 200);
+    assert.equal((await api.put('/api/keywords').send({ words: [{ a: 1 }, null], senders: [] })).status, 400);
+    assert.equal((await api.post('/api/scan-logs').send({ checked: 3, flagged: 4 })).status, 400);
+    assert.equal((await api.post('/api/scan-logs').send({ checked: 1.5, flagged: 0 })).status, 400);
+
+    const email = { gmailId: 'x', sender: 'a' };
+    for (const bad of [{ score: 1e308 }, { matchedWords: Array(101).fill('w') }, { receivedAt: '1970-01-01' }]) {
+      assert.equal((await api.post('/api/flagged').send({ ...email, ...bad })).status, 400);
+    }
   });
 });

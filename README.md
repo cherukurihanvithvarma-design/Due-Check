@@ -93,5 +93,5 @@ Errors have one shape: `{ "error": { "message": "...", "details": {} } }`, with 
 | Task | What Code0 did | What was verified | Outcome |
 |---|---|---|---|
 | 1. Review the email parser | Explained it and gave example emails it would get wrong | Ran each example through the parser; all behaved as Code0 said, for example a "confirm within 2 days" sentence overrode the real due date | Fixed reply dates, numeric dates, stated times, marks in points and team names, with new tests. Other role wordings are still not read |
-| 2. | | | |
-| 3. | | | |
+| 2. Trace a checklist tick | Listed each step from the React click to MongoDB and back | Compared the server steps with the code. One wording was wrong: `localOnly` checks the requested host name, not who is calling | Used as a map of the request flow; no code change |
+| 3. Review the server | Found stale edits undoing ticks, junk accepted as keywords and no limits on mail data | Reproduced all three on the test database before changing anything | Added a single-item endpoint, a stale-edit check and input limits, with tests |

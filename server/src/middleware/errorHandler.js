@@ -24,6 +24,8 @@ function describe(error) {
     return { status: 400, message: 'Please check the highlighted fields', details };
   }
   if (error.name === 'CastError') return { status: 400, message: `${error.path} is not valid` };
+  // Two saves of the same record at the same moment.
+  if (error.name === 'VersionError') return { status: 409, message: 'This changed while you were saving. Try again.' };
   if (error.code === 11000) return { status: 409, message: 'This record already exists' };
   if (error.type === 'entity.parse.failed') return { status: 400, message: 'The request is not valid JSON' };
   if (error.type === 'entity.too.large') return { status: 413, message: 'The request is too large' };
