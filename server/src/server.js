@@ -1,11 +1,12 @@
 import { createApp } from './app.js';
 import { connectDb } from './config/db.js';
 import { config } from './config/env.js';
-import { fillReceivedAt } from './services/receivedAt.js';
+import { fillReceivedAt, repairDeadlines } from './services/receivedAt.js';
 
 try {
   await connectDb(config.mongoUri);
   await fillReceivedAt();
+  await repairDeadlines();
 } catch (error) {
   console.error(`Could not connect to MongoDB. Is it running?\n${error.message}`);
   process.exit(1);

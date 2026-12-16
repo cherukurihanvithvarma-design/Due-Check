@@ -12,7 +12,7 @@ const FILLER = /^(?:dear|hi|hello|good (?:morning|afternoon|evening)|thank|regar
 export function findHighlights(text) {
   const lines = text
     .split(/\n+|(?<=[.!?])\s+(?=[A-Z])/)
-    .map((line) => line.replace(/^[-*•\s]+/, '').trim())
+    .map((line) => line.replace(/```\w*/g, '').replace(/^[-*•\s]+/, '').trim())
     .filter((line) => line.length > 15 && line.length <= 220 && !FILLER.test(line) && !/https?:|^(subject|from|to|date):/i.test(line));
 
   return [...new Set(lines)]

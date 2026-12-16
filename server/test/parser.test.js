@@ -1,3 +1,4 @@
+import { findDeadline } from '../src/services/emailParser.js';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { findChecklist, findLink, findMeeting, findSender, findTitle, parseEmail } from '../src/services/emailParser.js';
@@ -65,5 +66,17 @@ describe('meetings', () => {
 
   it('ignores mail without a meeting link', () => {
     assert.equal(findMeeting('Apply at https://example.com/apply before 5 PM', received), null);
+  });
+});
+
+describe('dates without a year', () => {
+  const received = new Date('2026-12-15T10:00:00');
+
+  it('keeps a recently passed date in the same year', () => {
+    assert.equal(new Date(findDeadline('The talk is scheduled on December 3.', received)).getFullYear(), 2026);
+  });
+
+  it('moves an early month written in December to the next year', () => {
+    assert.equal(new Date(findDeadline('Submit by 3 January.', received)).getFullYear(), 2027);
   });
 });

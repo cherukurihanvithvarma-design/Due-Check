@@ -38,3 +38,12 @@ export function toRange(from, to) {
   }
   return range.after || range.before ? range : null;
 }
+
+/** When a mail arrived, the way an inbox shows it: the time today, otherwise the day. */
+export function arrived(value, now = Date.now()) {
+  const date = new Date(value);
+  const today = new Date(now);
+  if (date.toDateString() === today.toDateString()) return date.toLocaleTimeString(undefined, { timeStyle: 'short' });
+  const year = date.getFullYear() === today.getFullYear() ? undefined : 'numeric';
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year });
+}

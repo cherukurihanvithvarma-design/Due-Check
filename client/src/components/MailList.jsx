@@ -1,41 +1,77 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { formatDate, timeLeft } from '../utils/date.js';
-import { linkFlag } from '../utils/flags.js';
+import { updateMail } from '../api/mails.js';
+import { arrived, formatDate } from '../utils/date.js';
+import { gmailUrl, linkFlag } from '../utils/flags.js';
+import { ErrorMessage } from './States.jsx';
 
-/** Mails as inbox rows: sender, subject and a key line, then the time that is left. */
-export default function MailList({ mails }) {
+/** The same sender always gets the same colour. */
+const hue = (name) => [...name].reduce((sum, letter) => sum + letter.charCodeAt(0) * 7, 0) % 360;
+
+/**
+ * Mails as inbox rows. Resting on a row swaps its date for quick actions, which appear
+ * when `onChange` is given.
+ */
+export default function MailList({ mails, onChange }) {
   const [now] = useState(() => Date.now());
+  const [error, setError] = useState(null);
+
+  async function change(id, body) {
+    setError(null);
+    try {
+      await updateMail(id, body);
+      onChange();
+    } catch (failure) {
+      setError(failure.message);
+    }
+  }
 
   return (
-    <ul className="mail-list">
-      {mails.map((mail) => {
-        const { level } = mail.severity;
-        const past = level === 'done' || level === 'missed';
-        const flag = linkFlag(mail, now);
-        const due = mail.deadline ?? mail.meeting?.at;
+    <>
+      <ErrorMessage message={error} />
+      <ul className="mail-list">
+        {mails.map((mail) => {
+          const flag = linkFlag(mail, now);
+          const sender = mail.from || mail.category;
+          const starred = mail.important === true;
 
-        return (
-          <li key={mail._id} className={level}>
-            <Link to={`/mails/${mail._id}`}>
-              <span className="sender">{mail.from || mail.category}</span>
-              <span className="summary">
-                <span className="title">{mail.title}</span>
-                <span className="snippet">{mail.highlights[0] ?? mail.category}</span>
-              </span>
-              {flag && <span className={flag.expired ? 'chip expired' : 'chip'} title={flag.hint}>{flag.label}</span>}
-              {due && (
-                <span className="when" title={formatDate(due)}>
-                  {past ? formatDate(due) : timeLeft(due, now).label}
+          return (
+            <li key={mail._id} className={mail.severity.level}>
+              <Link to={`/mails/${mail._id}`}>
+                <span className="avatar" style={{ '--hue': hue(sender) }} aria-hidden="true">
+                  {sender.match(/[\p{L}\p{N}]/u)?.[0].toUpperCase() ?? '?'}
                 </span>
+                <span className="sender">{sender}</span>
+                <span className="summary">
+                  <span className="title">{mail.title}</span>
+                  <span className="snippet">{mail.highlights[0] ?? mail.category}</span>
+                </span>
+                {flag && (
+                  <span className={`chip ${flag.tone}`}>
+                    <span aria-hidden="true">{flag.emoji}</span> {flag.label}
+                    <span className="tip" role="tooltip">{flag.hint}</span>
+                  </span>
+                )}
+              </Link>
+              {flag && !flag.expired && mail.meeting && (
+                <a className="join" href={mail.meeting.link} target="_blank" rel="noreferrer">Join</a>
               )}
-            </Link>
-            {flag && !flag.expired && mail.meeting && (
-              <a className="join" href={mail.meeting.link} target="_blank" rel="noreferrer">Join</a>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+              <span className="side">
+                <time title={formatDate(mail.receivedAt ?? mail.createdAt)}>{arrived(mail.receivedAt ?? mail.createdAt, now)}</time>
+                {onChange && (
+                  <span className="quick">
+                    <button type="button" title="Done with it" aria-label="Mark as done" onClick={() => change(mail._id, { done: true })}>✓</button>
+                    <button type="button" title={starred ? 'Remove star' : 'Important to me'} aria-label="Important to me" aria-pressed={starred} onClick={() => change(mail._id, { important: starred ? null : true })}>
+                      {starred ? '★' : '☆'}
+                    </button>
+                    <a title="Open in Gmail" aria-label="Open in Gmail" href={gmailUrl(mail)} target="_blank" rel="noreferrer">↗</a>
+                  </span>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }

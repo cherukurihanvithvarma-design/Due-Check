@@ -10,6 +10,7 @@ const SUBMIT_HEADING = /^(?:[\w ]{0,20}submission requirements|please submit the
 const NEXT_HEADING = /^(?:evaluation|submission deadline|selection|marking)\b/i;
 const MARKS = /\d\s*(?:%|points?|marks?)$/i;
 
+const HALF_YEAR = 182 * 24 * 3_600_000;
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july',
   'august', 'september', 'october', 'november', 'december'];
 const MONTH = `(?:${MONTHS.map((m) => `${m.slice(0, 3)}(?:${m.slice(3)})?`).join('|')})`;
@@ -177,8 +178,9 @@ function readDate(text, match, receivedAt) {
   const date = new Date(y ?? receivedAt.getFullYear(), m, d, hours, minutes);
   if (date.getDate() !== d || date.getMonth() !== m) return null; // e.g. 31 February
 
-  // "by 3 January" written in December means next year.
-  if (!y && date < receivedAt) date.setFullYear(date.getFullYear() + 1);
+  // "by 3 January" written in December means next year. A date only a little way back
+  // is simply past: "December 3" in a mail of 15 December is not a year ahead.
+  if (!y && receivedAt - date > HALF_YEAR) date.setFullYear(date.getFullYear() + 1);
   return date.toISOString();
 }
 

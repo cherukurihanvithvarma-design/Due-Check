@@ -1,4 +1,5 @@
 import { Mail } from '../models/Mail.js';
+import { findDeadline } from './emailParser.js';
 
 /** A Gmail message id starts with the time it arrived, in milliseconds. */
 export function timeFromGmailId(id) {
@@ -14,4 +15,16 @@ export async function fillReceivedAt() {
     await Mail.updateOne({ _id }, { receivedAt: timeFromGmailId(gmailId) ?? createdAt }, { timestamps: false });
   }
   return missing.length;
+}
+
+/** Reads again the deadlines that an earlier version put a year too far ahead. */
+export async function repairDeadlines() {
+  const scanned = await Mail.find(
+    { source: 'scanned', confirmed: { $ne: true }, deadline: { $ne: null }, receivedAt: { $ne: null } },
+    'text deadline receivedAt',
+  ).lean();
+  const far = scanned.filter((mail) => mail.deadline - mail.receivedAt > 300 * 24 * 3_600_000);
+  for (const { _id, text, receivedAt } of far) {
+    await Mail.updateOne({ _id }, { deadline: findDeadline(text, receivedAt) }, { timestamps: false });
+  }
 }

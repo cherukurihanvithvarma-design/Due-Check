@@ -5,10 +5,9 @@ import MailList from '../components/MailList.jsx';
 import { ErrorMessage, Loading } from '../components/States.jsx';
 import { useLoad } from '../hooks/useLoad.js';
 import { useTitle } from '../hooks/useTitle.js';
-import { LEVELS } from '../utils/categories.js';
 import { toRange } from '../utils/date.js';
 
-const HEADINGS = { ...LEVELS, low: 'Everything else' };
+const HEADINGS = { high: '🔥 Do these first', medium: '⏳ On the horizon', low: '📬 Everything else', missed: '🫠 Slipped past' };
 // Important first, ordinary mail below it, and what has already passed at the very bottom.
 const ORDER = ['high', 'medium', 'low', 'missed'];
 
@@ -23,12 +22,13 @@ export default function Flagged() {
   const choose = (name) => (event) =>
     setParams({ ...(from && { from }), ...(to && { to }), [name]: event.target.value }, { replace: true });
   const mails = (data ?? []).filter((mail) => mail.severity.level !== 'done');
+  const urgent = mails.filter((mail) => mail.severity.level === 'high').length;
   useTitle('Flagged');
 
   return (
     <>
-      <h1>Flagged</h1>
-      <p className="muted">Important mail is on top. The rest waits below.</p>
+      <h1>{urgent === 0 ? 'All calm for now ☕' : `${urgent} ${urgent === 1 ? 'thing wants' : 'things want'} you 👀`}</h1>
+      <p className="muted">Important mail is on top. The rest can wait its turn.</p>
 
       <div className="between">
         <label>From <input type="date" value={from} max={to || undefined} onChange={choose('from')} /></label>
@@ -54,7 +54,7 @@ export default function Flagged() {
           group.length > 0 && (
             <section key={level} className={`group ${level}`}>
               <h2>{HEADINGS[level]}</h2>
-              <MailList mails={group} />
+              <MailList mails={group} onChange={reload} />
             </section>
           )
         );
