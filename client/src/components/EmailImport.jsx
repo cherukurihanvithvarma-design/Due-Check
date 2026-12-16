@@ -4,9 +4,9 @@ import { toInputValue } from '../utils/date.js';
 import { ErrorMessage } from './States.jsx';
 
 /** Paste an assignment email and get a draft to review. */
-export default function EmailImport({ initialText = '', onDraft }) {
+export default function EmailImport({ initialText = '', initialReceivedAt, onDraft }) {
   const [text, setText] = useState(initialText);
-  const [receivedAt, setReceivedAt] = useState(() => toInputValue(new Date()));
+  const [receivedAt, setReceivedAt] = useState(() => toInputValue(initialReceivedAt ?? new Date()));
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
 
@@ -20,7 +20,7 @@ export default function EmailImport({ initialText = '', onDraft }) {
       });
       onDraft(draft);
       setMessage(
-        `Found ${draft.checklist.length} checklist items${draft.deadline ? ' and a deadline' : ', but no deadline'}. Check everything below before saving.`,
+        `Found ${draft.checklist.length} checklist ${draft.checklist.length === 1 ? 'item' : 'items'}${draft.deadline ? ' and a deadline' : ', but no deadline'}. Check everything below before saving.`,
       );
     } catch (failure) {
       setError(failure.message);

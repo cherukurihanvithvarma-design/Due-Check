@@ -2,10 +2,10 @@ import { FlaggedEmail } from '../models/FlaggedEmail.js';
 import { HttpError } from '../utils/httpError.js';
 import { pick } from '../utils/pick.js';
 
-const FIELDS = ['gmailId', 'sender', 'subject', 'snippet', 'folder', 'matchedWords', 'score'];
+const FIELDS = ['gmailId', 'sender', 'subject', 'snippet', 'folder', 'receivedAt', 'matchedWords', 'score'];
 
 export async function listFlagged(req, res) {
-  res.json(await FlaggedEmail.find().sort({ createdAt: -1 }).limit(200));
+  res.json(await FlaggedEmail.find().sort({ receivedAt: -1 }).limit(200));
 }
 
 export async function createFlagged(req, res) {

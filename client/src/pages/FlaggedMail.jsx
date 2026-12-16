@@ -41,13 +41,14 @@ export default function FlaggedMail() {
               {email.folder === 'spam' && <span className="badge soon">Found in spam</span>}
             </div>
             <p>{email.sender}</p>
+            <p className="muted">Received {formatDate(email.receivedAt)}</p>
             <p className="muted">{email.snippet}</p>
             <p className="muted">Matched: {email.matchedWords.join(', ')}</p>
             <div className="actions">
               <Link
                 className="button primary"
                 to="/assignments/new"
-                state={{ emailText: `${email.subject}\n${email.snippet}` }}
+                state={{ emailText: `${email.subject}\n${email.snippet}`, receivedAt: email.receivedAt }}
               >
                 Add to tracker
               </Link>

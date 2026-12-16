@@ -26,6 +26,13 @@ describe('flagged mail', () => {
     assert.equal(await FlaggedEmail.countDocuments(), 0);
   });
 
+  it('keeps the date the email arrived, so deadlines count from it', async () => {
+    const receivedAt = '2026-12-10T08:00:00.000Z';
+    await api.post('/api/flagged').send({ ...email, receivedAt });
+
+    assert.equal((await api.get('/api/flagged')).body[0].receivedAt, receivedAt);
+  });
+
   it('refuses a long body in place of a preview', async () => {
     const response = await api.post('/api/flagged').send({ ...email, snippet: 'x'.repeat(201) });
 

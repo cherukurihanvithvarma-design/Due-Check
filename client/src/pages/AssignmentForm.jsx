@@ -86,7 +86,7 @@ function Fields({ id, initial }) {
   return (
     <>
       <h1>{id ? 'Edit assignment' : 'New assignment'}</h1>
-      {!id && <EmailImport initialText={sharedText} onDraft={applyDraft} />}
+      {!id && <EmailImport initialText={sharedText} initialReceivedAt={location.state?.receivedAt} onDraft={applyDraft} />}
 
       <form className="card" onSubmit={submit}>
         {input('company', 'Company', { required: true, maxLength: 100 })}

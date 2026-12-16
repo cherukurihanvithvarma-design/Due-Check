@@ -28,6 +28,7 @@ export async function getSummary(id, token) {
     sender: header('from') || 'Unknown sender',
     subject: header('subject') || '(no subject)',
     snippet: (data.snippet ?? '').slice(0, 200),
+    receivedAt: new Date(Number(data.internalDate)).toISOString(),
     folder: data.labelIds?.includes('SPAM') ? 'spam' : 'inbox',
   };
 }

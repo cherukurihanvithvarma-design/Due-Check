@@ -1,0 +1,96 @@
+# Assignment Tracker
+
+Students applying for jobs receive take-home assignments with short deadlines and long lists of
+things to submit, often by email and sometimes in spam. This app turns such an email into a
+checklist with a countdown, and will not let you mark the work as submitted while items are open.
+
+## Features
+- Paste an assignment email to get a draft: company, role, deadline, link and checklist.
+- Dashboard sorted by deadline, with countdown, progress, search and status filter.
+- "Submitted" is blocked until every checklist item is done.
+- Add, edit and delete assignments, with validation and clear error messages.
+- Chrome extension: send selected email text to the tracker.
+- Flagged mail page: emails matching your pinned words or senders, including spam
+  (needs the Gmail setup in [extension/README.md](extension/README.md)).
+
+## Technologies
+MongoDB, Express 5, React 19, Node.js 22, Mongoose, React Router, Vite, plain CSS.
+Tests use `node:test` and Supertest. The extension uses Manifest V3 and the Gmail API.
+
+## Architecture
+```
+Chrome extension ──┐
+                   ├──> Express API ──> Mongoose ──> MongoDB
+React app ─────────┘
+```
+```
+server/src/   routes → controllers → models, with services (rules, email parser) and middleware
+server/test/  API, parser and scoring tests
+client/src/   pages, components, api (all requests), hooks, utils
+extension/    background worker, Gmail access, scoring, popup
+```
+The server listens on `127.0.0.1` only, because the app has no login.
+
+## Setup
+You need Node.js 22.9 or newer and MongoDB running on your computer.
+
+```bash
+git clone <repository-url>
+cd assignment-tracker
+cd server && npm install
+cd ../client && npm install
+```
+Optional: copy `server/.env.example` to `server/.env` to change the port or database.
+
+## Run
+In one terminal:
+```bash
+cd server
+npm start
+```
+In a second terminal:
+```bash
+cd client
+npm run dev
+```
+Open http://localhost:5173. To use the extension, follow [extension/README.md](extension/README.md).
+
+## Test
+```bash
+cd server
+npm test
+```
+The tests use a separate database, `assignment_tracker_test`, and need MongoDB running.
+
+## API
+| Method and path | Purpose |
+|---|---|
+| `GET /api/assignments?status=&search=` | List, sorted by deadline |
+| `POST /api/assignments` | Create |
+| `GET`, `PATCH`, `DELETE /api/assignments/:id` | Read, update, delete |
+| `PATCH /api/assignments/:id/checklist/:itemId` | Tick or untick an item |
+| `POST /api/assignments/parse` | Draft from email text; saves nothing |
+| `GET`, `POST /api/flagged`, `DELETE /api/flagged/:id` | Flagged emails |
+| `GET`, `POST /api/scan-logs` | Scan history |
+| `GET`, `PUT /api/keywords` | Pinned words and senders |
+
+Errors have one shape: `{ "error": { "message": "...", "details": {} } }`, with status
+400 (invalid input), 404 (not found), 409 (conflict) or 500.
+
+## Screenshots
+| Dashboard | Assignment |
+|---|---|
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Assignment](docs/screenshots/assignment.png) |
+
+| Paste an email | Flagged mail |
+|---|---|
+| ![Paste an email](docs/screenshots/new-from-email.png) | ![Flagged mail](docs/screenshots/flagged-mail.png) |
+
+## AI development experience (Code0)
+<!-- Fill this in after using Code0. Write only what you actually did and checked. -->
+
+| Task | What Code0 did | What I verified | Outcome |
+|---|---|---|---|
+| 1. | | | |
+| 2. | | | |
+| 3. | | | |
