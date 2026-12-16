@@ -118,6 +118,7 @@ These reviews were done on the first version of the project, an assignment track
 | 5. Review the flagging rules | Gave example mails flagged wrongly or missed | Turned the examples into tests, which failed before the fix | Adverts filtered before urgent and session rules; job boards matched as whole words; hall tickets never treated as routine |
 | 6. Review date and time reading | Gave sentences that give the wrong date or session time | Turned the sentences into tests, which failed before the fix | More date forms read, false deadlines removed, session end times corrected |
 
+The issues, why they mattered and the fixes are in [docs/code0-review.md](docs/code0-review.md).
 Code0 traced these by reading the code and did not run it. The tests are in
 `server/test/review.test.js`. Not changed: a time with no am or pm is read as written, all times use
 the computer's time zone, and a company name in a news headline can still get the company label.
