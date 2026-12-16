@@ -50,6 +50,7 @@ export const CATEGORIES = {
     examples: [
       'you are invited to the fest workshop webinar seminar guest lecture cultural event tickets',
       'join us for the celebration competition masterclass session on campus',
+      'quiz competition hackathon contest open to students win cash prizes register your team certificate of participation',
     ],
   },
   'Other': {

@@ -6,10 +6,12 @@ export async function getMails() {
   return response.json();
 }
 
-/** Sends a Gmail message to be read. Returns true if the app kept it. */
+/** Sends a Gmail message to be read. Returns true if it is new and important. */
 export async function ingestMail(mail) {
   const response = await send('/mails/ingest', mail, [409]); // 409: kept earlier
-  return response.status === 201;
+  if (response.status !== 201) return false;
+  const { mail } = await response.json();
+  return ['high', 'medium'].includes(mail.severity.level);
 }
 
 async function send(path, body, alsoAllowed = []) {

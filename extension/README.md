@@ -10,7 +10,7 @@ The popup shows what is due next. If the app is not running it says so.
 
 ## Add selected text (no setup needed)
 Select the text of an assignment email, right-click and choose **Send to Due Diary**.
-The app opens with the mail already read. Check it and click **Keep it**.
+The app opens with the mail already read. Check it and click **Remember this mail**.
 
 ## Gmail scanning (needs a Google setup)
 1. Copy the extension's ID from `chrome://extensions`.
@@ -20,9 +20,10 @@ The app opens with the mail already read. Check it and click **Keep it**.
    Gmail address as a test user.
 4. Create an OAuth client of type **Chrome extension** using the extension ID.
 5. Put the client ID in `manifest.json` in place of `YOUR_CLIENT_ID...`, then reload the extension.
-6. Click the extension icon, then **Scan Gmail**.
+6. Click the extension icon, then **Scan Gmail**. The first scan reads the last 30 days; after
+   that it scans by itself every six hours, and reminds you as deadlines get close.
 
-Access is read-only. Only the sender, subject and short preview of mail worth keeping are stored, in
+Access is read-only. Only the sender, subject and short preview of each mail are stored, in
 your local MongoDB.
 
 Do not commit your own client ID to a public repository.

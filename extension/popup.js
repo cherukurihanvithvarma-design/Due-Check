@@ -39,7 +39,7 @@ async function scan() {
   try {
     const { result, error } = await chrome.runtime.sendMessage({ type: 'scan' });
     if (error) showStatus(error, true);
-    else showStatus(`${result.checked} new emails checked, ${result.kept} kept.`);
+    else showStatus(`${result.checked} new emails checked, ${result.important} important.`);
   } catch (failure) {
     showStatus(failure.message, true);
   }

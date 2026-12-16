@@ -23,6 +23,8 @@ export default function MailDetail() {
   if (loading) return <Loading />;
   if (error) return <ErrorMessage message={error} onRetry={reload} />;
 
+  const isImportant = ['high', 'medium'].includes(mail.severity.level);
+
   // Run a change, show the saved result, and report any failure.
   async function run(action) {
     setActionError(null);
@@ -61,9 +63,9 @@ export default function MailDetail() {
 
   return (
     <article>
-      <p><Link to="/">Back to all mail</Link></p>
+      <p><Link to="/">Back to flagged mail</Link></p>
       <h1>{mail.title}</h1>
-      <Verdict key={mail.updatedAt} deadline={mail.deadline} severity={mail.severity} />
+      <Verdict key={mail.updatedAt} mail={mail} />
       {mail.link && <p><a className="button primary" href={mail.link} target="_blank" rel="noreferrer">Open the link</a></p>}
       <ErrorMessage message={actionError} />
 
@@ -116,6 +118,18 @@ export default function MailDetail() {
         <button type="button" className="primary" disabled={busy || edits !== null} onClick={() => run(() => updateMail(id, { done: !mail.done }))}>
           {mail.done ? 'Reopen' : 'Mark as done'}
         </button>
+        <button
+          type="button"
+          disabled={busy || edits !== null}
+          onClick={() => run(() => updateMail(id, { important: !isImportant }))}
+        >
+          {isImportant ? 'Not important' : 'Mark important'}
+        </button>
+        {mail.source === 'scanned' && (
+          <button type="button" disabled={busy || edits !== null} onClick={() => run(() => updateMail(id, { teach: true }))}>
+            Watch for mail like this
+          </button>
+        )}
         <button type="button" className="danger" disabled={busy} onClick={() => setConfirming(true)}>Delete</button>
       </div>
 

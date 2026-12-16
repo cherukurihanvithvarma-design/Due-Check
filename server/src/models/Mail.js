@@ -9,6 +9,9 @@ const mailSchema = new mongoose.Schema(
   {
     title: { type: String, required: [true, 'Title is required'], trim: true, maxlength: 200 },
     from: { type: String, trim: true, default: '', maxlength: 200 },
+    address: { type: String, trim: true, lowercase: true, default: '', maxlength: 200 },
+    // Taught by pasting, or picked up by the Gmail scan.
+    source: { type: String, enum: ['taught', 'scanned'], default: 'taught' },
     text: { type: String, required: [true, 'The mail text is required'], maxlength: 20000 },
     // One of the built-in kinds, or a name you typed yourself.
     category: { type: String, trim: true, default: 'Other', maxlength: 40 },
@@ -29,6 +32,8 @@ const mailSchema = new mongoose.Schema(
       ],
     },
     done: { type: Boolean, default: false },
+    // Your own call, when you have made one. It also trains the importance model.
+    important: { type: Boolean, default: null },
     // True once you have saved or edited it yourself. Only these mails teach the classifier.
     confirmed: { type: Boolean, default: false },
     gmailId: { type: String, maxlength: 100 },

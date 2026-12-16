@@ -6,13 +6,14 @@ out the deadline and link, works out what kind of mail it is and how serious it 
 the mail you keep.
 
 ## Features
-- Paste a mail to get its title, sender, deadline, link and things to do, all correctable.
-- Ranked list: act now, coming up, no rush, missed and done, with the reason for each flag.
-- Learns as you go: correct the kind of a mail, or type a new kind, and the next paste uses it.
-- Tells you when you have kept the same mail, or one like it, before.
-- Checklist per mail, mark as done, delete.
-- Chrome extension: send selected mail text to the app and see the nearest deadline. Gmail scanning
-  needs the setup in [extension/README.md](extension/README.md).
+- **Teach:** paste a mail (header lines from Gmail are fine) to get its title, sender, deadline,
+  link and key lines, all correctable. Say whether mail like it matters to you.
+- **Flagged:** important mail glows at the top with the reason; ordinary mail waits below.
+- Mail like something you taught is ranked higher, more so the more often you taught it.
+- Text that is not a mail is rejected.
+- Checklist per mail, mark as done, mark important or not, delete.
+- Chrome extension: send selected mail text to the app, reminders as deadlines near, and Gmail
+  scanning every six hours (needs the setup in [extension/README.md](extension/README.md)).
 
 ## Technologies
 MongoDB, Express 5, React 19, Node.js 22, Mongoose, React Router, Vite, plain CSS.
@@ -25,7 +26,7 @@ Chrome extension ──┐
 React app ─────────┘
 ```
 ```
-server/src/   routes → controller → model, with services (parser, classifier, severity) and middleware
+server/src/   routes → controller → model, with services (parser, classifier, importance, severity) and middleware
 server/test/  API, parser, countdown and popup tests
 client/src/   pages, components, api (all requests), hooks, utils
 extension/    background worker, Gmail access, popup
@@ -38,8 +39,11 @@ any other host name.
 2. **Kind** comes from a naive Bayes classifier written from scratch (`classifier.js`). It starts with
    a few example sentences per kind and counts your kept mail three times as heavily. A close match to
    a mail you already kept wins over the word statistics.
-3. **Seriousness** adds up the kind, how near the deadline is and wording such as "mandatory"
-   (`severity.js`). It is recalculated every time you look, as the deadline gets closer.
+3. **Importance** comes from a linear support vector machine, also written from scratch
+   (`importance.js`), so a mail can be flagged without any deadline. It learns from what you teach
+   and from "Mark important" / "Not important".
+4. **Seriousness** adds up the kind, the deadline, wording such as "mandatory", likeness to taught
+   mail and the importance model (`severity.js`). It is recalculated every time you look.
 
 ## Setup
 You need Node.js 22.9 or newer and MongoDB running on your computer.
@@ -80,7 +84,7 @@ The tests use a separate database, `assignment_tracker_test`, and need MongoDB r
 | `GET`, `PATCH`, `DELETE /api/mails/:id` | Read, update, delete |
 | `POST /api/mails/:id/checklist` | Add one item |
 | `PATCH /api/mails/:id/checklist/:itemId` | Tick or untick an item |
-| `POST /api/mails/ingest` | Gmail scan: keep a message only if it matters |
+| `POST /api/mails/ingest` | Gmail scan: keep each message once, ranked |
 | `GET /api/mails/insights` | What has been learned, by kind and sender |
 
 Errors have one shape: `{ "error": { "message": "...", "details": {} } }`, with status
@@ -115,8 +119,10 @@ These reviews were done on the first version of the project, an assignment track
   when the pasted text has no "From" line.
 
 **Extension and Gmail**
+- The importance model is small: it follows your labels closely and needs corrections to improve.
 - Gmail scanning needs your own Google OAuth client ID and has not been tested with a real account.
-- A scan reads only the sender, subject and short preview of up to 100 messages from the last 7 days.
+- A scan reads only the sender, subject and short preview: up to 200 messages from
+  the last 30 days the first time, then 100 from the last 7.
 - Automatic scans start after the first manual one and run only while Chrome is open.
 - The extension expects the app on its default ports, 4000 and 5173.
 

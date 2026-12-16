@@ -47,14 +47,22 @@ export function findTitle(text) {
     .split(/\r?\n/)
     .map((line) => line.trim())
     .find((line) => line.length > 3 && !skipped.test(line));
-  return (subject ?? firstLine ?? 'Untitled mail').trim().slice(0, 120);
+  return shorten((subject ?? firstLine ?? 'Untitled mail').trim());
+}
+
+/** A long opening sentence is cut at a comma, so the title still reads as one. */
+function shorten(line) {
+  if (line.length <= 70) return line;
+  const start = line.slice(0, 70);
+  const comma = start.lastIndexOf(',');
+  return comma > 30 ? start.slice(0, comma) : `${start.slice(0, start.lastIndexOf(' '))}...`;
 }
 
 export function findSender(text) {
   const patterns = [
     /^\s*from\s*:\s*"?([^"<\n]{2,80}?)"?\s*(?:<[^>\n]*>)?\s*$/im, // From: line
     /^\s*"?([^"<\n]{2,80}?)"?\s*<[^@\s>]+@[^>\s]+>/m, // Name <address>
-    /\b(?:at|with|from|join) ([A-Z][\w&'-]*(?: [A-Z][\w&'-]*){0,3})(?=[\s.,!]|$)/,
+    /\b(?:at|join) ([A-Z][\w&'-]*(?: [A-Z][\w&'-]*){0,3})(?=[\s.,!]|$)/,
     /^\s*([A-Z][\w&' -]{2,60}?) is (?:hiring|recruiting)\b/m,
     /(?:regards|thanks|sincerely),?\s*\n+\s*(.{2,60})$/im,
   ];

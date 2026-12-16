@@ -6,12 +6,12 @@ export async function getToken(interactive) {
   return token;
 }
 
-/** Ids of the last week's mail, spam included. */
-export async function listRecentIds(token) {
+/** Ids of recent mail, spam included. The first scan looks further back. */
+export async function listRecentIds(token, firstScan) {
   const query = new URLSearchParams({
-    q: 'newer_than:7d -in:trash -in:sent -in:drafts',
+    q: `newer_than:${firstScan ? 30 : 7}d -in:trash -in:sent -in:drafts`,
     includeSpamTrash: 'true',
-    maxResults: '100',
+    maxResults: firstScan ? '200' : '100',
   });
   const data = await call(`${BASE}?${query}`, token);
   return (data.messages ?? []).map((message) => message.id);

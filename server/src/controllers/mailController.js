@@ -1,55 +1,74 @@
 import { Mail } from '../models/Mail.js';
-import { analyse } from '../services/analyse.js';
+import { analyse, loadLearned } from '../services/analyse.js';
+import { countRelated } from '../services/familiarity.js';
+import { findHighlights } from '../services/highlights.js';
+import { importanceScore } from '../services/importance.js';
+import { looksLikeMail } from '../services/pastedMail.js';
 import { severity } from '../services/severity.js';
 import { HttpError } from '../utils/httpError.js';
 import { pick } from '../utils/pick.js';
 
-const FIELDS = ['title', 'from', 'text', 'category', 'deadline', 'link', 'checklist', 'done'];
+const FIELDS = ['title', 'from', 'address', 'text', 'category', 'deadline', 'link', 'checklist', 'done', 'important'];
 const RANK = { high: 0, medium: 1, low: 2, missed: 3, done: 4 };
 
 // Express 5 passes errors from async handlers to the error handler by itself.
 
-/** Adds the severity, which depends on the time of reading and so is never stored. */
-const view = (mail) => ({ ...mail.toObject(), severity: severity(mail) });
+/** Adds what is worked out on each read: highlights, related mail and seriousness. */
+function view(mail, { taught, model }) {
+  const related = countRelated(mail, taught);
+  const score = importanceScore(model, mail.text, mail.from);
+  return {
+    ...mail.toObject(),
+    highlights: findHighlights(mail.text),
+    related,
+    severity: severity(mail, new Date(), { related, score }),
+  };
+}
 
-/** Reads a mail and returns a draft. Nothing is saved. */
+const viewOne = async (mail) => view(mail, await loadLearned());
+
+/** Reads a pasted mail and returns a draft. Nothing is saved. */
 export async function analyseMail(req, res) {
   const { text, receivedAt } = readInput(req.body);
+  requireMail(text);
   const draft = await analyse(text, receivedAt);
-  res.json({ ...draft, severity: severity(draft) });
+  res.json({ ...draft, severity: severity(draft, new Date(), draft) });
 }
 
 export async function listMails(req, res) {
-  const mails = (await Mail.find().sort({ deadline: 1 }).limit(300)).map(view);
-  // Most serious first; within one level, the nearest deadline first and undated mail last.
+  const [found, learned] = await Promise.all([Mail.find().sort({ createdAt: -1 }).limit(300), loadLearned()]);
+  const mails = found.map((mail) => view(mail, learned));
+  // Most serious first; then the one most like what you taught; then the nearest deadline.
   const due = (mail) => (mail.deadline ? mail.deadline.getTime() : Infinity);
-  mails.sort((a, b) => RANK[a.severity.level] - RANK[b.severity.level] || due(a) - due(b) || 0);
+  mails.sort(
+    (a, b) =>
+      RANK[a.severity.level] - RANK[b.severity.level] || b.related.count - a.related.count || due(a) - due(b) || 0,
+  );
   res.json(mails);
 }
 
 export async function getMail(req, res) {
-  res.json(view(await findOr404(req.params.id)));
+  res.json(await viewOne(await findOr404(req.params.id)));
 }
 
+/** Saves a mail you pasted. These are the examples the app watches for. */
 export async function createMail(req, res) {
-  const mail = await Mail.create({ ...pick(req.body, FIELDS), confirmed: true });
-  res.status(201).json(view(mail));
+  if (typeof req.body?.text === 'string') requireMail(req.body.text);
+  const mail = await Mail.create({ ...pick(req.body, FIELDS), source: 'taught', confirmed: true });
+  res.status(201).json(await viewOne(mail));
 }
 
-/** A mail sent by the extension's Gmail scan. It is kept only if it looks worth your time. */
+/** A mail from the Gmail scan. All are kept; the important ones are ranked on top. */
 export async function ingestMail(req, res) {
   const { text, receivedAt } = readInput(req.body);
-  const { gmailId, from } = req.body;
+  const { gmailId, from, address } = req.body;
   if (typeof gmailId !== 'string' || !gmailId) throw new HttpError(400, '"gmailId" is required');
 
-  const draft = await analyse(text, receivedAt);
-  if (typeof from === 'string' && from.trim()) draft.from = from.trim().slice(0, 200);
-  const { level } = severity(draft);
-  if (level === 'low' || level === 'missed') return res.json({ saved: false });
-
+  const clean = (value) => (typeof value === 'string' ? value.trim().slice(0, 200) : '');
+  const draft = await analyse(text, receivedAt, { from: clean(from), address: clean(address).toLowerCase() });
   // A repeated gmailId is rejected by the unique index and becomes a 409.
-  const mail = await Mail.create({ ...pick(draft, FIELDS), gmailId });
-  res.status(201).json({ saved: true, mail: view(mail) });
+  const mail = await Mail.create({ ...pick(draft, FIELDS), gmailId, source: 'scanned' });
+  res.status(201).json({ saved: true, mail: await viewOne(mail) });
 }
 
 export async function updateMail(req, res) {
@@ -60,8 +79,9 @@ export async function updateMail(req, res) {
     throw new HttpError(409, 'This changed somewhere else. Reload the page and try again.');
   }
   mail.set({ ...pick(req.body, FIELDS), confirmed: true });
+  if (req.body?.teach === true) mail.source = 'taught';
   await mail.save();
-  res.json(view(mail));
+  res.json(await viewOne(mail));
 }
 
 export async function addChecklistItem(req, res) {
@@ -69,7 +89,7 @@ export async function addChecklistItem(req, res) {
   mail.checklist.push({ text: req.body?.text });
   mail.done = false; // new work means it is no longer finished
   await mail.save();
-  res.status(201).json(view(mail));
+  res.status(201).json(await viewOne(mail));
 }
 
 export async function updateChecklistItem(req, res) {
@@ -81,7 +101,7 @@ export async function updateChecklistItem(req, res) {
   item.done = req.body.done;
   if (!item.done) mail.done = false;
   await mail.save();
-  res.json(view(mail));
+  res.json(await viewOne(mail));
 }
 
 export async function deleteMail(req, res) {
@@ -90,11 +110,11 @@ export async function deleteMail(req, res) {
   res.status(204).end();
 }
 
-/** What the classifier has learned from: your saved mail, by kind and by sender. */
+/** What you have taught: by kind and by sender. */
 export async function insights(req, res) {
   const count = (field) =>
     Mail.aggregate([
-      { $match: { confirmed: true, [field]: { $ne: '' } } },
+      { $match: { source: { $ne: 'scanned' }, [field]: { $nin: ['', null] } } },
       { $group: { _id: `$${field}`, count: { $sum: 1 } } },
       { $sort: { count: -1, _id: 1 } },
       { $limit: 8 },
@@ -102,9 +122,15 @@ export async function insights(req, res) {
   const [categories, senders, total] = await Promise.all([
     count('category'),
     count('from'),
-    Mail.countDocuments({ confirmed: true }),
+    Mail.countDocuments({ source: { $ne: 'scanned' } }),
   ]);
   res.json({ total, categories, senders });
+}
+
+function requireMail(text) {
+  if (!looksLikeMail(text)) {
+    throw new HttpError(400, 'That does not look like a mail. Paste the whole message, not just a line of it.');
+  }
 }
 
 function readInput(body) {

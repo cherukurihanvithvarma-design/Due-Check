@@ -11,7 +11,8 @@ export default function ExtensionInfo() {
       <ul>
         <li>Select a mail’s text, right-click and choose “Send to Due Diary”.</li>
         <li>Shows your nearest deadline when you click its icon.</li>
-        <li>After a one-time Google setup, scans recent Gmail and keeps only the mail that matters.</li>
+        <li>Reminds you in the last two days before a deadline, more often for mail like what you taught.</li>
+        <li>After a one-time Google setup, scans recent Gmail and flags mail that is serious or looks like what you taught.</li>
       </ul>
 
       <h2>Install</h2>

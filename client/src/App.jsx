@@ -1,7 +1,8 @@
 import { Link, NavLink, Route, Routes } from 'react-router-dom';
 import ExtensionInfo from './pages/ExtensionInfo.jsx';
-import Home from './pages/Home.jsx';
+import Flagged from './pages/Flagged.jsx';
 import MailDetail from './pages/MailDetail.jsx';
+import Teach from './pages/Teach.jsx';
 
 export default function App() {
   return (
@@ -10,16 +11,18 @@ export default function App() {
       <header className="topbar">
         <Link to="/" className="brand">Due Diary</Link>
         <nav>
-          <NavLink to="/" end>My mail</NavLink>
+          <NavLink to="/" end>Flagged</NavLink>
+          <NavLink to="/teach">Teach</NavLink>
           <NavLink to="/extension">Extension</NavLink>
         </nav>
       </header>
       <main id="content">
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<Flagged />} />
+          <Route path="/teach" element={<Teach />} />
           <Route path="/mails/:id" element={<MailDetail />} />
           <Route path="/extension" element={<ExtensionInfo />} />
-          <Route path="*" element={<p className="state">Page not found. <Link to="/">Go to your mail</Link></p>} />
+          <Route path="*" element={<p className="state">Page not found. <Link to="/">Go to flagged mail</Link></p>} />
         </Routes>
       </main>
     </>

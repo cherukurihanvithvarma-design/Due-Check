@@ -6,7 +6,7 @@ const soon = () => new Date(Date.now() + 24 * 3_600_000).toISOString();
 const sample = (overrides = {}) => ({
   title: 'Take home assignment',
   from: 'Example Labs',
-  text: 'Submit your project.',
+  text: 'Please submit your project on the portal before the date given in this mail.',
   category: 'Assignment',
   deadline: soon(),
   checklist: [{ text: 'Write README' }, { text: 'Push to GitHub' }],
@@ -34,7 +34,7 @@ describe('mails API', () => {
   });
 
   it('learns from a correction you save', async () => {
-    const text = 'Subject: Sarthaka update\nSarthaka drive code released for your batch.';
+    const text = 'Subject: Sarthaka update\nSarthaka drive code released for your batch. Check the portal today.';
     for (let i = 0; i < 3; i++) await create({ title: 'Sarthaka update', text, category: 'Results', deadline: null });
 
     const response = await api.post('/api/mails/analyse').send({ text });
@@ -45,17 +45,17 @@ describe('mails API', () => {
   });
 
   it('learns a kind you name yourself and recognises the next one', async () => {
-    const text = 'Hostel mess menu has changed for block C. Vote for next week dishes.';
+    const text = 'Hostel mess menu has changed for block C. Please vote for next week dishes today.';
     await create({ title: 'Mess menu', text, category: 'Hostel', deadline: null });
 
-    const next = await api.post('/api/mails/analyse').send({ text: 'Hostel mess menu has changed for block D. Vote for dishes.' });
+    const next = await api.post('/api/mails/analyse').send({ text: 'Hostel mess menu has changed for block D. Please vote for dishes today.' });
 
     assert.equal(next.body.category, 'Hostel');
     assert.equal(next.body.familiar.match, 'similar');
   });
 
   it('ranks by seriousness and reports what it learned', async () => {
-    await create({ title: 'Fest', category: 'Event', deadline: null });
+    await create({ title: 'Fest', category: 'Event', deadline: null, text: 'You are invited to the cultural fest. Join us for the celebration and music on campus.' });
     await create({ title: 'Due tomorrow' });
 
     const list = (await api.get('/api/mails')).body;
@@ -66,14 +66,56 @@ describe('mails API', () => {
     assert.deepEqual(learned.senders, [{ _id: 'Example Labs', count: 2 }]);
   });
 
-  it('keeps a scanned mail only when it matters, and only once', async () => {
+  it('keeps every scanned mail once, with the important ones on top', async () => {
     const important = { gmailId: 'a', from: 'HR', text: 'You are shortlisted for the interview. Deadline: 30-12-2099' };
     const noise = { gmailId: 'b', from: 'Shop', text: 'Discount sale newsletter, unsubscribe any time.' };
 
     assert.equal((await api.post('/api/mails/ingest').send(important)).status, 201);
     assert.equal((await api.post('/api/mails/ingest').send(important)).status, 409);
-    assert.equal((await api.post('/api/mails/ingest').send(noise)).body.saved, false);
+    assert.equal((await api.post('/api/mails/ingest').send(noise)).body.mail.severity.level, 'low');
+    assert.deepEqual((await api.get('/api/mails')).body.map((mail) => mail.gmailId), ['a', 'b']);
     assert.equal((await api.get('/api/mails/insights')).body.total, 0); // not confirmed by you yet
+  });
+
+  it('rejects a command pasted by mistake', async () => {
+    const response = await api.post('/api/mails/analyse').send({ text: 'npm --prefix "$HOME/Documents/client" run dev' });
+
+    assert.equal(response.status, 400);
+  });
+
+  it('reads text copied from Gmail, header lines and all', async () => {
+    const text = ['Career Centre via example.in', '6:35 PM (5 hours ago)', 'to batch_2027, HoD, Director', 'Good evening all',
+      'Sample Campus Quiz 2026, a national quiz competition, is still open.', 'Registration Link: https://example.com/q',
+      'Revised Last Date to Register: 18th December 2099'].join('\n');
+
+    const { body } = await api.post('/api/mails/analyse').send({ text });
+
+    assert.equal(body.from, 'Career Centre');
+    assert.match(body.title, /^Sample Campus Quiz/);
+    assert.ok(body.highlights.some((line) => line.includes('Last Date')));
+    assert.ok(!body.text.includes('HoD'));
+  });
+
+  it('flags scanned mail that looks like what you taught, even without a deadline', async () => {
+    const text = 'The hostel committee has posted the weekly mess menu for all blocks to read.';
+    await create({ title: 'Mess menu', from: 'Warden', text, category: 'Other', deadline: null });
+
+    const scanned = await api.post('/api/mails/ingest').send({ gmailId: 'w', from: 'Warden', text: 'Fresh notice about timings.' });
+
+    assert.equal(scanned.status, 201);
+    assert.equal(scanned.body.mail.source, 'scanned');
+    assert.equal(scanned.body.mail.related.sameSender, 1);
+    assert.equal((await api.get('/api/mails/insights')).body.total, 1);
+  });
+
+  it('ranks by your own mark, deadline or not', async () => {
+    const mail = await create({ category: 'Event', deadline: null });
+
+    const yes = await api.patch(`/api/mails/${mail._id}`).send({ important: true });
+    const no = await api.patch(`/api/mails/${mail._id}`).send({ important: false });
+
+    assert.equal(yes.body.severity.level, 'medium');
+    assert.equal(no.body.severity.level, 'low');
   });
 
   it('ticks, adds and protects newer changes', async () => {

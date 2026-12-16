@@ -1,9 +1,16 @@
-import { ingestMail } from './api.js';
+import { getMails, ingestMail } from './api.js';
+import { dueReminders } from './remind.js';
 import { getSummary, getToken, listRecentIds } from './gmail.js';
 
 const APP = 'http://localhost:5173';
 const MENU_ID = 'send-to-tracker';
 const ALARM = 'scan-mail';
+const REMIND = 'remind';
+
+// Reminders do not need Gmail access, so they start as soon as the extension does.
+const startReminders = () => chrome.alarms.create(REMIND, { delayInMinutes: 1, periodInMinutes: 30 });
+chrome.runtime.onInstalled.addListener(startReminders);
+chrome.runtime.onStartup.addListener(startReminders);
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({ id: MENU_ID, title: 'Send to Due Diary', contexts: ['selection'] });
@@ -26,7 +33,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   }
 
   // Text after the # stays in the browser and is not sent to any server.
-  chrome.tabs.create({ url: `${APP}/#email=${encodeURIComponent(text.slice(0, 20000))}` });
+  chrome.tabs.create({ url: `${APP}/teach#email=${encodeURIComponent(text.slice(0, 20000))}` });
 });
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
@@ -40,9 +47,25 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === ALARM) scan(false).catch((error) => console.warn(error.message));
+  if (alarm.name === REMIND) remind().catch((error) => console.warn(error.message));
 });
 
 chrome.notifications.onClicked.addListener(() => chrome.tabs.create({ url: APP }));
+
+async function remind() {
+  const { reminded = {} } = await chrome.storage.local.get('reminded');
+  for (const mail of dueReminders(await getMails(), reminded)) {
+    const hours = Math.max(1, Math.round((new Date(mail.deadline) - Date.now()) / 3_600_000));
+    chrome.notifications.create(mail._id, {
+      type: 'basic',
+      iconUrl: 'icon.png',
+      title: `Due in ${hours}h`,
+      message: mail.title,
+    });
+    reminded[mail._id] = Date.now();
+  }
+  await chrome.storage.local.set({ reminded });
+}
 
 async function scan(interactive) {
   const token = await getToken(interactive);
@@ -50,26 +73,27 @@ async function scan(interactive) {
   const seen = new Set(seenIds);
 
   // Remembering what was checked also stops deleted mail from coming back.
-  const fresh = (await listRecentIds(token)).filter((id) => !seen.has(id));
-  let kept = 0;
+  const fresh = (await listRecentIds(token, seen.size === 0)).filter((id) => !seen.has(id));
+  let important = 0;
 
   for (const id of fresh) {
     const { gmailId, sender, subject, snippet, receivedAt } = await getSummary(id, token);
     const from = sender.replace(/\s*<[^>]*>/, '').replaceAll('"', '');
-    if (await ingestMail({ gmailId, from, text: `Subject: ${subject}\n${snippet}`, receivedAt })) kept += 1;
+    const address = sender.match(/<([^>]+)>/)?.[1] ?? sender;
+    if (await ingestMail({ gmailId, from, address, text: `Subject: ${subject}\n${snippet}`, receivedAt })) important += 1;
     seen.add(id);
   }
 
   await chrome.storage.local.set({ seenIds: [...seen].slice(-1000) });
-  await chrome.alarms.create(ALARM, { periodInMinutes: 15 });
+  await chrome.alarms.create(ALARM, { periodInMinutes: 360 }); // every six hours
 
-  if (kept > 0) {
+  if (important > 0) {
     chrome.notifications.create({
       type: 'basic',
       iconUrl: 'icon.png',
       title: 'Due Diary',
-      message: kept === 1 ? '1 mail needs your attention' : `${kept} mails need your attention`,
+      message: important === 1 ? '1 mail needs your attention' : `${important} mails need your attention`,
     });
   }
-  return { checked: fresh.length, kept };
+  return { checked: fresh.length, important };
 }

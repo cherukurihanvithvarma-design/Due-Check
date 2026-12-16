@@ -2,9 +2,12 @@ import { CATEGORIES } from './categories.js';
 
 const PRESSING = /\b(mandatory|compulsory|urgent|immediately|last date|final (?:call|reminder)|without fail|strictly)\b/i;
 
+const CLEARLY_IMPORTANT = 0.3; // distance from the model's boundary
+
 /** How serious a mail is right now, with the reasons. Worked out on each read, as time passes. */
-export function severity({ deadline, category, text, done }, now = new Date()) {
+export function severity({ deadline, category, text, done, important }, now = new Date(), { related = { count: 0 }, score = 0 } = {}) {
   if (done) return { level: 'done', reasons: [] };
+  if (important === false) return { level: 'low', reasons: ['You marked this as not important'] };
 
   const reasons = [];
   let points = CATEGORIES[category]?.weight ?? 1; // your own kinds count as worth a look
@@ -22,6 +25,21 @@ export function severity({ deadline, category, text, done }, now = new Date()) {
   if (pressing) {
     points += 1;
     reasons.push(`Says "${pressing.toLowerCase()}"`);
+  }
+
+  // Mail like what you taught counts for more, and more so the more often you taught it.
+  if (related.count > 0) {
+    points += related.count >= 3 ? 2 : 1;
+    reasons.push(`Like ${related.count} ${related.count === 1 ? 'mail' : 'mails'} you taught me`);
+  }
+
+  // Your own mark, or the importance model, can raise a mail that has no deadline.
+  if (important) {
+    points = Math.max(points, 2);
+    reasons.push('You marked this as important');
+  } else if (score > CLEARLY_IMPORTANT) {
+    points = Math.max(points, 2);
+    reasons.push('Reads like mail that matters to you');
   }
 
   return { level: points >= 4 ? 'high' : points >= 2 ? 'medium' : 'low', reasons };
