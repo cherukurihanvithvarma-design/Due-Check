@@ -206,30 +206,51 @@ function findTime(after) {
 const MEETING_HOST = /meet\.google\.com|zoom\.us\/|teams\.(?:microsoft|live)\.com|webex\.com|gotomeet/i;
 const CLOCK = /\b(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\b|\b([01]?\d|2[0-3]):([0-5]\d)\b/i;
 
-/** A meeting to join: its link and, if the mail says, when. Returns null for other mail. */
+// A time slot such as "6:30 PM to 7:30 PM" or "between 6:30 and 8:30".
+const SLOT = /\b(\d{1,2})(?::(\d{2}))?\s*([ap]\.?m\.?)?\s*(?:to|and|till|-|–|—)\s*(\d{1,2})(?::(\d{2}))?\s*([ap]\.?m\b\.?)?/gi;
+
+/** A meeting to join: its link and, if the mail says, when it starts and ends. Null for other mail. */
 export function findMeeting(text, receivedAt = new Date()) {
   const link = [...text.matchAll(/https?:\/\/[^\s<>()"']+/g)]
     .map((match) => match[0].replace(/[.,;:]+$/, ''))
     .find((url) => url.length <= 1000 && MEETING_HOST.test(url));
-  return link ? { link, at: findMeetingTime(text, receivedAt) } : null;
+  return link ? { link, ...findMeetingTime(text, receivedAt) } : null;
+}
+
+function findSlot(text) {
+  // A plain "10-12" is not a time: one side needs minutes or am/pm.
+  const slot = [...text.matchAll(SLOT)].find((match) => match[2] || match[3] || match[5] || match[6]);
+  if (!slot) return null;
+  const [, fromHour, fromMinute, fromHalf, toHour, toMinute, toHalf] = slot;
+  const clock = (hour, minute, half) => {
+    let hours = Number(hour);
+    if (half) hours = (hours % 12) + (half.toLowerCase().startsWith('p') ? 12 : 0);
+    else if (hours < 8) hours += 12; // "6:30 to 8:30" with no am or pm means the evening
+    return [hours, Number(minute ?? 0)];
+  };
+  return { start: clock(fromHour, fromMinute, fromHalf ?? toHalf), end: clock(toHour, toMinute, toHalf ?? fromHalf) };
 }
 
 function findMeetingTime(text, receivedAt) {
-  const written = text.match(new RegExp(DATE, 'i'));
-  const clock = text.replace(/https?:\S+/g, '').match(CLOCK);
-  const relative = text.match(/\b(today|tonight|tomorrow)\b/i)?.[1].toLowerCase();
-  if (!written && !clock && !relative) return null;
+  const plain = text.replace(/https?:\S+/g, '').replace(/\*/g, '');
+  const written = plain.match(new RegExp(DATE, 'i'));
+  const slot = findSlot(plain);
+  const clock = plain.match(CLOCK);
+  const relative = plain.match(/\b(today|tonight|tomorrow)\b/i)?.[1].toLowerCase();
+  if (!written && !slot && !clock && !relative) return { at: null, end: null };
 
   let day = new Date(receivedAt);
   if (written) {
-    const parsed = readDate(text, written, receivedAt);
-    if (parsed) day = new Date(parsed);
+    const parsed = readDate(plain, written, receivedAt);
+    // A daily invite may still quote the day the course began. The session is the day it was sent.
+    if (parsed && new Date(parsed) >= new Date(receivedAt).setHours(0, 0, 0, 0)) day = new Date(parsed);
   } else if (relative === 'tomorrow') {
     day.setDate(day.getDate() + 1);
   }
 
-  if (!clock) day.setHours(23, 59, 0, 0);
-  else if (clock[3]) day.setHours((Number(clock[1]) % 12) + (clock[3].toLowerCase() === 'p' ? 12 : 0), Number(clock[2] ?? 0), 0, 0);
-  else day.setHours(Number(clock[4]), Number(clock[5]), 0, 0);
-  return day.toISOString();
+  const on = ([hours, minutes]) => new Date(new Date(day).setHours(hours, minutes, 0, 0)).toISOString();
+  if (slot) return { at: on(slot.start), end: on(slot.end) };
+  if (!clock) return { at: on([23, 59]), end: null };
+  if (clock[3]) return { at: on([(Number(clock[1]) % 12) + (clock[3].toLowerCase() === 'p' ? 12 : 0), Number(clock[2] ?? 0)]), end: null };
+  return { at: on([Number(clock[4]), Number(clock[5])]), end: null };
 }

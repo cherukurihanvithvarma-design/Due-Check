@@ -68,6 +68,12 @@ async function remind() {
   await chrome.storage.local.set({ reminded });
 }
 
+function slotOf({ meeting }) {
+  if (!meeting?.at) return '';
+  const time = (value) => new Date(value).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  return `Join ${time(meeting.at)}${meeting.end ? ` to ${time(meeting.end)}` : ''}`;
+}
+
 /** Says who wrote and about what, so you know whether to look now. */
 function notify(flagged) {
   // An urgent one is named first and stays on screen until you close it.
@@ -81,7 +87,7 @@ function notify(flagged) {
       ? `Act now: ${first.from || first.category}`
       : one ? `${first.expected ? 'The mail you expected' : 'Flagged'}: ${first.from || first.category}` : `${flagged.length} new mails need you`,
     requireInteraction: urgent,
-    message: one || urgent ? first.title : flagged.slice(0, 3).map((mail) => `${mail.from}: ${mail.title}`).join('\n'),
+    message: one || urgent ? [first.title, slotOf(first)].filter(Boolean).join('\n') : flagged.slice(0, 3).map((mail) => `${mail.from}: ${mail.title}`).join('\n'),
   });
 }
 

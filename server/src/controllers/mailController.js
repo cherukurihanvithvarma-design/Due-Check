@@ -54,7 +54,8 @@ export async function listMails(req, res) {
   // The full text stays behind: a list does not show it, and it is most of the size.
   const mails = found.map((mail) => view(mail, learned, watches)).map(({ text, ...summary }) => summary);
   // Most serious first; then the one most like what you taught; then the nearest deadline.
-  const due = (mail) => new Date(mail.deadline ?? mail.meeting?.at ?? 8.64e15).getTime();
+  // A session that has ended goes after everything still open.
+  const due = (mail) => (mail.severity.ended ? 8.64e15 : new Date(mail.deadline ?? mail.meeting?.at ?? 8.64e15).getTime());
   mails.sort(
     (a, b) =>
       RANK[a.severity.level] - RANK[b.severity.level] || b.related.count - a.related.count || due(a) - due(b) || 0,

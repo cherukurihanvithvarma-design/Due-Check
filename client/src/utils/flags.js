@@ -4,6 +4,15 @@ const HOUR = 3_600_000;
 
 const DAY = 24 * HOUR;
 
+const clock = (time) => new Date(time).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+
+function dayName(time, now) {
+  const days = Math.round((new Date(time).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / DAY);
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Tomorrow';
+  return new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+
 /** A friendly countdown for something still ahead: the closer it is, the louder. */
 function countdown(time, now) {
   const days = (new Date(time) - now) / DAY;
@@ -24,11 +33,11 @@ export function linkFlag(mail, now) {
   if (meeting) {
     if (!meeting.at) return { emoji: '🎥', label: 'Meeting link', hint: 'No time is written. Check the mail.', tone: 'calm' };
     const starts = new Date(meeting.at).getTime();
-    const when = formatDate(meeting.at);
-    if (now > starts + HOUR) return { emoji: '👻', label: 'Meeting over', hint: `Link expired. It was ${when}.`, tone: 'gone', expired: true };
-    if (now >= starts) return { emoji: '🔴', label: 'Live now, jump in', hint: `Started ${when}`, tone: 'hot' };
-    const { words, tone } = countdown(meeting.at, now);
-    return { emoji: '🎥', label: `Meeting, ${words}`, hint: `Join at ${when}`, tone };
+    const ends = meeting.end ? new Date(meeting.end).getTime() : starts + HOUR;
+    const slot = `${dayName(starts, now)}, ${clock(starts)}${meeting.end ? ` to ${clock(ends)}` : ''}`;
+    if (now > ends) return { emoji: '👻', label: `Expired (${slot})`, hint: 'This session is over', tone: 'gone', expired: true };
+    if (now >= starts) return { emoji: '🔴', label: `Live till ${clock(ends)}, jump in`, hint: slot, tone: 'hot' };
+    return { emoji: '🎥', label: slot, hint: `Starts in ${timeLeft(meeting.at, now).label.replace(' left', '')}`, tone: countdown(meeting.at, now).tone };
   }
 
   if (!deadline) return null;

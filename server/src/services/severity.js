@@ -25,6 +25,18 @@ export function severity(mail, now = new Date(), { related = { count: 0 }, score
   }
   if (important === false) return { level: 'low', reasons: ['You marked this as not important'] };
 
+  // A session is judged by when it ends. Today's goes to the top; this month's past ones stay in
+  // view as expired, so a course with daily invites does not vanish after each class.
+  if (!mail.deadline && meeting?.at) {
+    const start = new Date(meeting.at);
+    const end = meeting.end ? new Date(meeting.end) : new Date(start.getTime() + 3_600_000);
+    if (end < now) {
+      const thisMonth = start.getMonth() === now.getMonth() && start.getFullYear() === now.getFullYear();
+      return { level: thisMonth ? 'medium' : 'missed', ended: true, reasons: ['The session is over and its link has expired'] };
+    }
+    if (start - now < 24 * 3_600_000) return { level: 'high', reasons: ['A session you still have to attend'] };
+  }
+
   const opening = `${mail.title} ${text?.slice(0, 400)}`;
   const unopened = mail.seen !== true && now - new Date(mail.receivedAt ?? mail.createdAt ?? now) < FRESH;
   // No date to count down to, so it goes straight to the top until you have opened it.

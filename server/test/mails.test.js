@@ -212,6 +212,21 @@ describe('mails API', () => {
     assert.equal((await api.get(`/api/mails/${res.body.mail._id}`)).body.severity.level, 'medium');
   });
 
+  it('puts an upcoming session on top and keeps this month\u2019s past one in view', async () => {
+    const send = (gmailId, sent) =>
+      api.post('/api/mails/ingest').send({ gmailId, from: 'Mentor', receivedAt: sent.toISOString(), text: 'Subject: Session\nTimings: 11:00 PM to 11:59 PM\nhttps://teams.microsoft.com/l/meetup-join/sample' });
+    const today = new Date();
+    const earlier = new Date(today.getFullYear(), today.getMonth(), 1, 0, 0);
+
+    const next = await send('m1', today);
+    assert.equal(next.body.mail.severity.level, 'high');
+    if (today.getDate() > 1) {
+      const past = await send('m2', earlier);
+      assert.equal(past.body.mail.severity.level, 'medium');
+      assert.equal(past.body.mail.severity.ended, true);
+    }
+  });
+
   it('flags recruiting mail from a company never seen before', async () => {
     const bodies = [
       'We are recruiting for trainee roles and found your resume.',

@@ -100,3 +100,21 @@ describe('an event over several days', () => {
     }
   });
 });
+
+describe('a daily session invite', () => {
+  const invite = (date, timing) =>
+    `Training Start Date: ${date}\n*Training Timings : *${timing}\nMeeting Link :\nhttps://teams.microsoft.com/l/meetup-join/sample`;
+  const hours = (value) => [new Date(value).getDate(), new Date(value).getHours(), new Date(value).getMinutes()];
+
+  it('reads the slot', () => {
+    const meeting = findMeeting(invite('17 December 2026', '6:30 PM to 8:30 PM'), new Date('2026-12-17T11:00:00'));
+
+    assert.deepEqual([hours(meeting.at), hours(meeting.end)], [[17, 18, 30], [17, 20, 30]]);
+  });
+
+  it('uses the day it was sent when the mail quotes the first day of the course', () => {
+    const meeting = findMeeting(invite('03 December 2026', 'between 6:30 and 8:30'), new Date('2026-12-17T11:00:00'));
+
+    assert.deepEqual(hours(meeting.at), [17, 18, 30]);
+  });
+});
