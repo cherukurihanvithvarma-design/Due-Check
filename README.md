@@ -69,6 +69,7 @@ The tests use a separate database, `assignment_tracker_test`, and need MongoDB r
 | `GET /api/assignments?status=&search=` | List, sorted by deadline |
 | `POST /api/assignments` | Create |
 | `GET`, `PATCH`, `DELETE /api/assignments/:id` | Read, update, delete |
+| `POST /api/assignments/:id/checklist` | Add one item |
 | `PATCH /api/assignments/:id/checklist/:itemId` | Tick or untick an item |
 | `POST /api/assignments/parse` | Draft from email text; saves nothing |
 | `GET`, `POST /api/flagged`, `DELETE /api/flagged/:id` | Flagged emails |
@@ -88,10 +89,30 @@ Errors have one shape: `{ "error": { "message": "...", "details": {} } }`, with 
 | ![Paste an email](docs/screenshots/new-from-email.png) | ![Flagged mail](docs/screenshots/flagged-mail.png) |
 
 ## AI development experience (Code0)
-<!-- Fill this in after using Code0. Write only what you actually did and checked. -->
-
 | Task | What Code0 did | What was verified | Outcome |
 |---|---|---|---|
 | 1. Review the email parser | Explained it and gave example emails it would get wrong | Ran each example through the parser; all behaved as Code0 said, for example a "confirm within 2 days" sentence overrode the real due date | Fixed reply dates, numeric dates, stated times, marks in points and team names, with new tests. Other role wordings are still not read |
 | 2. Trace a checklist tick | Listed each step from the React click to MongoDB and back | Compared the server steps with the code. One wording was wrong: `localOnly` checks the requested host name, not who is calling | Used as a map of the request flow; no code change |
 | 3. Review the server | Found stale edits undoing ticks, junk accepted as keywords and no limits on mail data | Reproduced all three on the test database before changing anything | Added a single-item endpoint, a stale-edit check and input limits, with tests |
+
+## Known limitations
+
+**Reading emails**
+- The parser uses fixed text rules for English emails, so always check the draft before saving.
+- Company and role are found only in wording like "for the Developer position at Acme".
+- Time zones such as "IST" are ignored; times are read in your computer's time zone. A date with no
+  time means 11:59 PM.
+- Dates like 03/04/2027 are skipped because the day and month cannot be told apart.
+- If an email has several dates or links, the parser may pick the wrong one.
+
+**Extension and Gmail**
+- Gmail scanning needs your own Google OAuth client ID and has not been tested with a real account.
+- Each scan looks at up to 100 messages from the last 7 days, using only the sender, subject and
+  short preview. Words that appear only in the body are missed.
+- Automatic scans start after the first manual scan and run only while Chrome is open.
+- The extension expects the app on its default ports, 4000 and 5173.
+
+**The app**
+- It is built for one person on one computer: there is no login and it is not hosted.
+- There is no paging; the flagged mail page shows the newest 200 emails.
+- The automated tests cover the API, parser, scoring and countdown, not the screens.
