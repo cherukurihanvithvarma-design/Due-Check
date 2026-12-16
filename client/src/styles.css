@@ -113,7 +113,7 @@ li:hover .side:has(.quick) time, li:focus-within .side:has(.quick) time { visibi
 }
 
 /* One mail opened. */
-article { max-width: 52rem; }
+article > h1, .verdict { max-width: 52rem; }
 .verdict { --tone: var(--low); border: 1px solid var(--line); border-left: 4px solid var(--tone); border-radius: 8px; padding: 0.8rem 1rem; margin: 0.5rem 0 0.75rem; }
 .verdict.high { --tone: var(--high); }
 .verdict.medium { --tone: #f4b400; }
@@ -158,3 +158,9 @@ dialog::backdrop { background: rgb(32 33 36 / 0.5); }
 .precheck .panel { margin-top: 0.5rem; }
 .watch { display: flex; gap: 0.75rem; justify-content: space-between; align-items: center; padding: 0.4rem 0; }
 .watch button { flex: none; }
+
+/* The to-do list uses the full width, so a long one can be taken in at a glance. */
+.panel.todo { max-width: none; }
+.todo .checklist { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0 1.5rem; font-size: 0.88rem; line-height: 1.35; }
+.todo .checklist label { gap: 0.5rem; padding: 0.4rem 0; }
+.todo .add-item { max-width: 36rem; margin-bottom: 0; }

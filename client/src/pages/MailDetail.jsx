@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { addItem, deleteMail, getMail, markSeen, setItemDone, updateMail } from '../api/mails.js';
+import ItemText from '../components/ItemText.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import MailFields from '../components/MailFields.jsx';
 import { ErrorMessage, Loading } from '../components/States.jsx';
@@ -89,7 +90,7 @@ export default function MailDetail() {
       )}
       <ErrorMessage message={actionError} />
 
-      <section className="panel">
+      <section className="panel todo">
         <h2>Your to-do list</h2>
         <p className="muted">
           {mail.checklist.length > 0 ? 'Picked out of the mail. ' : ''}Tick a step when you finish it. It is only for you; nothing is sent.
@@ -104,7 +105,7 @@ export default function MailDetail() {
                   disabled={busy || edits !== null}
                   onChange={(event) => run(() => setItemDone(id, item._id, event.target.checked))}
                 />
-                <span className={item.done ? 'struck' : ''}>{item.text}</span>
+                <span className={item.done ? 'struck' : ''}><ItemText text={item.text} /></span>
               </label>
             </li>
           ))}
