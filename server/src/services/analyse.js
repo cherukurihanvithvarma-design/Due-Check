@@ -50,6 +50,7 @@ async function learnImportance(filter) {
       from: mail.from,
       address: mail.address,
       category: mail.category,
+      important: mail.important,
       vector: vector(mail.text),
     }));
   // Where you did not say, the kind of a taught mail says whether it matters.

@@ -36,13 +36,16 @@ export function countRelated(mail, taught) {
   const mine = vector(mail.text);
   let count = 0;
   let sameSender = 0;
+  let importantSender = false;
   for (const other of taught) {
     if (mail._id && other._id.equals(mail._id)) continue;
     const sender =
       (mail.address && mail.address === other.address) ||
       (mail.from && mail.from.toLowerCase() === other.from.toLowerCase());
     if (sender) sameSender += 1;
+    // Only a sender you called important is worth interrupting you for.
+    if (sender && other.important) importantSender = true;
     if (sender || similarity(mine, other.vector) >= RELATED) count += 1;
   }
-  return { count, sameSender };
+  return { count, sameSender, importantSender };
 }

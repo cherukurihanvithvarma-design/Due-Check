@@ -46,12 +46,13 @@ export async function analyseMail(req, res) {
 
 export async function listMails(req, res) {
   const received = dateRange(req.query);
-  // A chosen range shows everything from those days; otherwise the most recent mail.
+  // Ranked here, after reading, so the limit must be high enough never to hide an open mail.
   const query = received
     ? Mail.find({ receivedAt: received }).sort({ receivedAt: -1 }).limit(1000)
-    : Mail.find().sort({ createdAt: -1 }).limit(300);
+    : Mail.find().sort({ createdAt: -1 }).limit(2000);
   const [found, learned, watches] = await Promise.all([query, loadLearned(), Watch.find()]);
-  const mails = found.map((mail) => view(mail, learned, watches));
+  // The full text stays behind: a list does not show it, and it is most of the size.
+  const mails = found.map((mail) => view(mail, learned, watches)).map(({ text, ...summary }) => summary);
   // Most serious first; then the one most like what you taught; then the nearest deadline.
   const due = (mail) => new Date(mail.deadline ?? mail.meeting?.at ?? 8.64e15).getTime();
   mails.sort(
@@ -96,7 +97,7 @@ export async function updateMail(req, res) {
     throw new HttpError(409, 'This changed somewhere else. Reload the page and try again.');
   }
   mail.set({ ...pick(req.body, FIELDS), confirmed: true });
-  if (req.body?.teach === true) mail.source = 'taught';
+  if (req.body?.teach === true) mail.set({ source: 'taught', important: true });
   await mail.save();
   res.json(await viewOne(mail));
 }

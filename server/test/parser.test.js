@@ -80,3 +80,11 @@ describe('dates without a year', () => {
     assert.equal(new Date(findDeadline('Submit by 3 January.', received)).getFullYear(), 2027);
   });
 });
+
+describe('a month followed by a comma', () => {
+  it('reads "November, 27, 2026"', () => {
+    const date = new Date(findDeadline('Your assessments have been scheduled on Friday, November, 27, 2026.', new Date('2026-11-27T05:00:00')));
+
+    assert.deepEqual([date.getFullYear(), date.getMonth(), date.getDate()], [2026, 10, 27]);
+  });
+});

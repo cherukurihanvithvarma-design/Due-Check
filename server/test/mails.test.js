@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { timeFromGmailId } from '../src/services/receivedAt.js';
+import { Mail } from '../src/models/Mail.js';
 import { useTestApp } from './helpers.js';
 
 const soon = () => new Date(Date.now() + 24 * 3_600_000).toISOString();
@@ -145,7 +146,7 @@ describe('mails API', () => {
   });
 
   it('flags new mail from a sender you taught, or about your application', async () => {
-    await create({ title: 'Hiring process', from: 'Sample Talent', category: 'Job or internship drive', deadline: null,
+    await create({ title: 'Hiring process', important: true, from: 'Sample Talent', category: 'Job or internship drive', deadline: null,
       text: 'Subject: Hiring process\nYour application has moved to the next round. Our team will share the details.' });
     const send = (gmailId, from, text) =>
       api.post('/api/mails/ingest').send({ gmailId, from, text, receivedAt: new Date().toISOString() });
@@ -179,6 +180,16 @@ describe('mails API', () => {
 
     assert.equal(res.body.mail.severity.level, 'high');
     assert.equal(res.body.mail.severity.urgent, true);
+  });
+
+  it('keeps an old open deadline in the list after hundreds of newer mails', async () => {
+    const mine = await create({ title: 'Due soon', deadline: new Date(Date.now() + 86_400_000).toISOString() });
+    await Mail.insertMany(Array.from({ length: 320 }, (_, i) => ({ title: `Notice ${i}`, text: 'A short notice.' })));
+
+    const list = await api.get('/api/mails');
+
+    assert.equal(list.body[0]._id, mine._id);
+    assert.equal(list.body[0].text, undefined);
   });
 
   it('flags recruiting mail from a company never seen before', async () => {

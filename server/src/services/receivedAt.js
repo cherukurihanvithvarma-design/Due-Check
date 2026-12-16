@@ -17,14 +17,17 @@ export async function fillReceivedAt() {
   return missing.length;
 }
 
-/** Reads again the deadlines that an earlier version put a year too far ahead. */
+/** Reads saved scanned mail again, so a better date reader also corrects older mail. */
 export async function repairDeadlines() {
+  // Mail you saved or edited keeps the date you gave it.
   const scanned = await Mail.find(
-    { source: 'scanned', confirmed: { $ne: true }, deadline: { $ne: null }, receivedAt: { $ne: null } },
+    { source: 'scanned', confirmed: { $ne: true }, receivedAt: { $ne: null } },
     'text deadline receivedAt',
   ).lean();
-  const far = scanned.filter((mail) => mail.deadline - mail.receivedAt > 300 * 24 * 3_600_000);
-  for (const { _id, text, receivedAt } of far) {
-    await Mail.updateOne({ _id }, { deadline: findDeadline(text, receivedAt) }, { timestamps: false });
+  for (const { _id, text, deadline, receivedAt } of scanned) {
+    const read = findDeadline(text, receivedAt);
+    if ((read ? new Date(read).getTime() : null) !== (deadline?.getTime() ?? null)) {
+      await Mail.updateOne({ _id }, { deadline: read }, { timestamps: false });
+    }
   }
 }

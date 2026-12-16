@@ -5,10 +5,10 @@ const PRESSING = /\b(mandatory|compulsory|urgent|immediately|last date|final (?:
 
 // Automated alerts, sign-in codes and adverts. They stay at the bottom unless you say otherwise.
 const ROUTINE =
-  /\bviewed your profile|new invitations?|recently posted|just posted|you may know|and \d+ more jobs|others? (?:are|is) hiring|are hiring interns|hired near you|(?:verification|security|single-use) code|security alert|verify your email|email id verification|reset password|terms of service|policy reminder|shared some google account|memories from|\d+% off|coupon|best deal|exclusive deal|cyber (?:week|monday)/i;
+  /\bviewed your profile|new invitations?|recently posted|just posted|you may know|and \d+ more jobs|others? (?:are|is) hiring|are hiring interns|hired near you|(?:verification|security|single-use) code|security alert|verify your email|email id verification|reset password|terms of service|policy reminder|shared some google account|memories from|\d+% off|coupon|best deal|exclusive deal|cyber (?:week|monday)|black friday|masterclass|webinar/i;
 // Without a date, a mail is flagged only if its opening says something like this.
 const NEEDS_YOU = /shortlisted|you (?:have been|are) selected|interview|offer letter|hall ticket|report (?:to|at)|mandatory/i;
-const FRESH = 30 * 24 * 3_600_000; // older mail is no longer waited on
+const FRESH = 14 * 24 * 3_600_000; // older mail is no longer waited on
 const URGENT_FOR = 3 * 24 * 3_600_000; // "immediately" means little after a few days
 const CLEARLY_IMPORTANT = 0.3; // distance from the model's boundary
 
@@ -72,7 +72,7 @@ export function severity(mail, now = new Date(), { related = { count: 0 }, score
   // New mail about your candidature waits until you open it, and so does mail from a sender
   // you taught. Job boards write about everyone's jobs, so they do not count.
   const recruiting = unopened && isRecruiting(mail);
-  const taughtSender = unopened && related.sameSender > 0 && !isJobBoard(mail);
+  const taughtSender = unopened && related.importantSender && !isJobBoard(mail);
   if (recruiting) reasons.push('About your application or a test, not opened yet');
   if (taughtSender) reasons.push('From a sender you taught me, not opened yet');
   const waiting = recruiting || taughtSender;

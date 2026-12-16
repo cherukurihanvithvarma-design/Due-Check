@@ -18,7 +18,7 @@ const ORDINAL = '(?:st|nd|rd|th)?';
 
 const DATE =
   String.raw`(?:(?<day>\d{1,2})${ORDINAL}[\s-]+(?<month>${MONTH})\b[,-]?(?:\s*(?<year>\d{4}))?` +
-  String.raw`|(?<month2>${MONTH})\s+(?<day2>\d{1,2})${ORDINAL}\b,?(?:\s*(?<year2>\d{4}))?` +
+  String.raw`|(?<month2>${MONTH}),?\s+(?<day2>\d{1,2})${ORDINAL}\b,?(?:\s*(?<year2>\d{4}))?` +
   String.raw`|(?<iso>\d{4}-\d{2}-\d{2})` +
   String.raw`|(?<first>\d{1,2})[/.-](?<second>\d{1,2})[/.-](?<year3>\d{4}))`;
 const afterCue = (cue) => new RegExp(String.raw`\b(?:${cue})\b[^\n\d]{0,30}?\n?\s*${DATE}`, 'i');
