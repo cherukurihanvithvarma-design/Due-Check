@@ -10,8 +10,8 @@ export async function getMails() {
 export async function ingestMail(mail) {
   const response = await send('/mails/ingest', mail, [409]); // 409: kept earlier
   if (response.status !== 201) return false;
-  const { mail } = await response.json();
-  return ['high', 'medium'].includes(mail.severity.level);
+  const { mail: saved } = await response.json();
+  return ['high', 'medium'].includes(saved.severity.level);
 }
 
 async function send(path, body, alsoAllowed = []) {
