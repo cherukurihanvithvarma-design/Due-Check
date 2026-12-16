@@ -6,12 +6,12 @@ export async function getMails() {
   return response.json();
 }
 
-/** Sends a Gmail message to be read. Returns true if it is new and important. */
+/** Sends a Gmail message to be read. Returns the saved mail if it is new and flagged. */
 export async function ingestMail(mail) {
   const response = await send('/mails/ingest', mail, [409]); // 409: kept earlier
-  if (response.status !== 201) return false;
+  if (response.status !== 201) return null;
   const { mail: saved } = await response.json();
-  return ['high', 'medium'].includes(saved.severity.level);
+  return ['high', 'medium'].includes(saved.severity.level) ? saved : null;
 }
 
 /** Tells the tracker which recent mails are still unread, so the rest count as opened. */

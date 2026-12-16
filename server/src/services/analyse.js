@@ -42,7 +42,8 @@ async function learnImportance(filter) {
     .limit(500);
 
   const taught = mails
-    .filter((mail) => mail.source !== 'scanned')
+    // Mail you called unimportant is nothing to watch for.
+    .filter((mail) => mail.source !== 'scanned' && mail.important !== false)
     .map((mail) => ({
       _id: mail._id,
       title: mail.title,

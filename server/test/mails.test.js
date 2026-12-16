@@ -144,6 +144,35 @@ describe('mails API', () => {
     assert.equal(timeFromGmailId('not-an-id'), null);
   });
 
+  it('flags new mail from a sender you taught, or about your application', async () => {
+    await create({ title: 'Hiring process', from: 'Sample Talent', category: 'Job or internship drive', deadline: null,
+      text: 'Subject: Hiring process\nYour application has moved to the next round. Our team will share the details.' });
+    const send = (gmailId, from, text) =>
+      api.post('/api/mails/ingest').send({ gmailId, from, text, receivedAt: new Date().toISOString() });
+
+    const sameSender = await send('s1', 'Sample Talent', 'Subject: An update\nWe have reviewed your profile.');
+    const similar = await send('s2', 'Another Firm', 'Subject: Process update\nYour application has moved to the next round. Our team will share the details.');
+    const unrelated = await send('s3', 'Third Firm', 'Subject: Hello\nThe weather has been pleasant lately.');
+
+    assert.equal(sameSender.body.mail.severity.level, 'medium');
+    assert.equal(similar.body.mail.severity.level, 'medium');
+    assert.equal(unrelated.body.mail.severity.level, 'low');
+  });
+
+  it('flags recruiting mail from a company never seen before', async () => {
+    const bodies = [
+      'We are recruiting for trainee roles and found your resume.',
+      'Complete your registration here: https://example.com/register',
+      'Your exam link: https://example.com/exam',
+      'Thank you for attending the interview. We will get back to you.',
+    ];
+    for (const [index, body] of bodies.entries()) {
+      const res = await api.post('/api/mails/ingest').send({ gmailId: `n${index}`, from: 'Unheard Of Labs', address: 'team@unheard-sample.com', text: `Subject: Hello\n${body}`, receivedAt: new Date().toISOString() });
+
+      assert.equal(res.body.mail.severity.level, 'medium', body);
+    }
+  });
+
   it('flags company mail until it is opened', async () => {
     const send = (gmailId, address, receivedAt = new Date().toISOString()) =>
       api.post('/api/mails/ingest').send({ gmailId, from: 'Recruitment', address, text: 'Subject: Process update\nYour profile is being reviewed.', receivedAt });

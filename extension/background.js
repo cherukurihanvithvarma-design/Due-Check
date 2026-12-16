@@ -68,6 +68,18 @@ async function remind() {
   await chrome.storage.local.set({ reminded });
 }
 
+/** Says who wrote and about what, so you know whether to look now. */
+function notify(flagged) {
+  const [first] = flagged;
+  const one = flagged.length === 1;
+  chrome.notifications.create({
+    type: 'basic',
+    iconUrl: 'icon.png',
+    title: one ? `Flagged: ${first.from || first.category}` : `${flagged.length} new mails need you`,
+    message: one ? first.title : flagged.slice(0, 3).map((mail) => `${mail.from}: ${mail.title}`).join('\n'),
+  });
+}
+
 // One scan at a time, so the timer and the button never read the same mail twice.
 let running = null;
 
@@ -95,7 +107,7 @@ async function readMail(interactive, choice) {
   const { ids, cut } = await listIds(token, range);
   // Mail checked before is not downloaded again, and deleted mail does not come back.
   const fresh = ids.filter((id) => !seen.has(id));
-  let important = 0;
+  const flagged = [];
 
   try {
     for (const [index, id] of fresh.entries()) {
@@ -104,7 +116,8 @@ async function readMail(interactive, choice) {
       const { gmailId, sender, subject, body, receivedAt } = await getMessage(id, token);
       const from = sender.replace(/\s*<[^>]*>/, '').replaceAll('"', '');
       const address = sender.match(/<([^>]+)>/)?.[1] ?? sender;
-      if (await ingestMail({ gmailId, from, address, text: `Subject: ${subject}\n${body}`, receivedAt })) important += 1;
+      const mail = await ingestMail({ gmailId, from, address, text: `Subject: ${subject}\n${body}`, receivedAt });
+      if (mail) flagged.push(mail);
       seen.add(id);
     }
   } finally {
@@ -116,7 +129,7 @@ async function readMail(interactive, choice) {
   await syncUnread(token);
 
   if (choice.type === 'new') await chrome.storage.local.set({ lastScan: startedAt });
-  await chrome.alarms.create(ALARM, { periodInMinutes: 360 }); // every six hours
+  await chrome.alarms.create(ALARM, { periodInMinutes: 30 }); // only new mail is read, so this is cheap
 
   // For a chosen month or dates, show everything from those days, including mail scanned before.
   if (interactive && choice.type !== 'new') {
@@ -124,13 +137,6 @@ async function readMail(interactive, choice) {
     chrome.tabs.create({ url: `${APP}/?from=${day(range.after)}&to=${day(range.before - 1)}` });
   }
 
-  if (important > 0) {
-    chrome.notifications.create({
-      type: 'basic',
-      iconUrl: 'icon.png',
-      title: 'Due Check',
-      message: important === 1 ? '1 mail needs your attention' : `${important} mails need your attention`,
-    });
-  }
-  return { checked: fresh.length, skipped: ids.length - fresh.length, important, cut };
+  if (flagged.length > 0) notify(flagged);
+  return { checked: fresh.length, skipped: ids.length - fresh.length, important: flagged.length, cut };
 }

@@ -16,7 +16,7 @@ the mail you keep.
 - Each mail links back to Gmail; this app is not a mail reader.
 - Checklist per mail, mark as done, mark important or not, delete.
 - Chrome extension: send selected mail text to the app, reminders as deadlines near, and Gmail
-  scanning (new mail only, one month or between two dates), repeated every six hours (needs the setup in [extension/README.md](extension/README.md)).
+  scanning (new mail only, one month or between two dates), repeated every half hour (needs the setup in [extension/README.md](extension/README.md)).
 
 ## Technologies
 MongoDB, Express 5, React 19, Node.js 22, Mongoose, React Router, Vite, plain CSS.
