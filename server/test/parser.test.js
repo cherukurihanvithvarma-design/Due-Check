@@ -65,6 +65,28 @@ Evaluation`;
     assert.equal(deadline('We were founded on 2 May 2020'), null);
   });
 
+  it('is not fooled by a date for replying', () => {
+    const deadline = (text) => parseEmail(text, received).deadline;
+    const due = new Date(2026, 11, 30, 23, 59).toISOString();
+
+    assert.equal(deadline("Please confirm you're taking part within 2 days. The work is due by 30 December."), due);
+    assert.equal(deadline('Please reply by 10 December. '), null);
+  });
+
+  it('reads numeric dates only when the order is clear, and a stated time', () => {
+    const deadline = (text) => parseEmail(text, received).deadline;
+
+    assert.equal(deadline('Deadline: 12/20/2026 at 5:00 PM'), new Date(2026, 11, 20, 17, 0).toISOString());
+    assert.equal(deadline('Deadline: 2026-12-20'), new Date(2026, 11, 20, 23, 59).toISOString());
+    assert.equal(deadline('Due 20 December at 5pm'), new Date(2026, 11, 20, 17, 0).toISOString());
+    assert.equal(deadline('Deadline: 03/04/2027'), null);
+  });
+
+  it('skips marks in points and does not call a team a job', () => {
+    assert.deepEqual(parseEmail('* Code quality: 20 points', received).checklist, []);
+    assert.equal(parseEmail('Send your work to the Hiring Team at Acme.', received).role, '');
+  });
+
   it('returns empty values for unrelated text', () => {
     const draft = parseEmail('hello there', received);
 

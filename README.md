@@ -90,8 +90,8 @@ Errors have one shape: `{ "error": { "message": "...", "details": {} } }`, with 
 ## AI development experience (Code0)
 <!-- Fill this in after using Code0. Write only what you actually did and checked. -->
 
-| Task | What Code0 did | What I verified | Outcome |
+| Task | What Code0 did | What was verified | Outcome |
 |---|---|---|---|
-| 1. | | | |
+| 1. Review the email parser | Explained it and gave example emails it would get wrong | Ran each example through the parser; all behaved as Code0 said, for example a "confirm within 2 days" sentence overrode the real due date | Fixed reply dates, numeric dates, stated times, marks in points and team names, with new tests. Other role wordings are still not read |
 | 2. | | | |
 | 3. | | | |
