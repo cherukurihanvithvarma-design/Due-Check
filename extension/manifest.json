@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Assignment Tracker",
+  "version": "1.0.0",
+  "description": "Send assignment emails to your tracker and flag the important ones.",
+  "icons": { "128": "icon.png" },
+  "action": { "default_popup": "popup.html", "default_icon": "icon.png" },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["activeTab", "alarms", "contextMenus", "identity", "notifications", "scripting", "storage"],
+  "host_permissions": ["http://127.0.0.1:4000/*", "https://gmail.googleapis.com/*"],
+  "oauth2": {
+    "client_id": "YOUR_CLIENT_ID.apps.googleusercontent.com",
+    "scopes": ["https://www.googleapis.com/auth/gmail.readonly"]
+  }
+}

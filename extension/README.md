@@ -1,0 +1,26 @@
+# Assignment Tracker extension
+
+Keep the tracker's server and web app running while you use it.
+
+## Load it
+1. Open `chrome://extensions` and turn on **Developer mode**.
+2. Click **Load unpacked** and choose this `extension` folder.
+
+## Add selected text (no setup needed)
+Select the text of an assignment email, right-click and choose **Add to Assignment Tracker**.
+The tracker opens with the text ready. Click **Fill the form**, check it and save.
+
+## Gmail scanning (needs a Google setup)
+1. Copy the extension's ID from `chrome://extensions`.
+2. In the [Google Cloud console](https://console.cloud.google.com/), create a project and
+   enable the **Gmail API**.
+3. Set up the OAuth consent screen as **External**, keep it in **Testing**, and add your own
+   Gmail address as a test user.
+4. Create an OAuth client of type **Chrome extension** using the extension ID.
+5. Put the client ID in `manifest.json` in place of `YOUR_CLIENT_ID...`, then reload the extension.
+6. Click the extension icon, then **Connect Gmail and scan**.
+
+Access is read-only. Only the sender, subject, a preview of up to 200 characters and the matched
+words of flagged emails are stored, in your local MongoDB.
+
+Do not commit your own client ID to a public repository.

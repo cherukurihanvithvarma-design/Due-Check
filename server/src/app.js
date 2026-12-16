@@ -9,7 +9,7 @@ import mailSettingsRoutes from './routes/mailSettingsRoutes.js';
 export function createApp() {
   const app = express();
 
-  app.use(cors({ origin: config.allowedOrigins }));
+  app.use(cors({ origin: config.clientOrigin }));
   app.use(express.json({ limit: '200kb' }));
 
   app.use('/api/assignments', assignmentRoutes);
