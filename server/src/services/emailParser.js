@@ -28,8 +28,10 @@ const afterCue = (cue) => new RegExp(String.raw`\b(?:${cue})\b[^\n\d]{0,30}?\n?\
 // exam or interview comes last, after anything that has to be sent in first.
 const DATE_PATTERNS = [
   afterCue(String.raw`deadline|last date|due(?!\s+to\b)|on or before|latest by`),
-  afterCue('by|before|till|until'),
+  // "Submit your form by" is a deadline; "results by" is not, so it waits its turn below.
+  afterCue(String.raw`(?:submit|send|complete|apply|register|fill|upload|confirm|share|return|pay)\w*\b[^.\n\d]{0,60}?\b(?:by|before|till|until)`),
   afterCue('scheduled on|scheduled for|held on|exam on|test on|interview on'),
+  afterCue('by|before|till|until'),
 ];
 // An event over several days, such as "18-20 December 2026". It is over after the last day.
 const DAYS = new RegExp(
@@ -38,8 +40,9 @@ const DAYS = new RegExp(
 );
 // Sentences about answering, or about when something was posted, do not set a deadline.
 const ABOUT_REPLYING = /\b(?:reply|respond|rsvp|get back to you|confirm (?:you|your|receipt|participation|attendance))\b/i;
-const ABOUT_THE_WORK = /\b(?:submit|submission|solution|assignment|deadline)\b/i;
-const ABOUT_POSTING = /\b(?:posted|published|shared|updated|sent) (?:by|on)\b/i;
+const ABOUT_THE_WORK = /\b(?:submit|submission|solution|assignment|resume|résumé|cv|documents?|form)\b/i;
+// "Posted by HR on 14 December": only this phrase is removed, not the rest of the sentence.
+const POSTED_ON = new RegExp(String.raw`\b(?:posted|published|shared|updated|sent)(?:\s+by\s+[\w ]{1,30}?)?\s+on\s+${DATE}`, 'gi');
 
 export function parseEmail(text, receivedAt = new Date()) {
   return {
@@ -149,7 +152,8 @@ export function findDeadline(text, receivedAt) {
   // "Please confirm within 2 days" is about replying, not about the work.
   const relevant = text
     .split(/(?<=[.!?])\s+|\n\s*\n/)
-    .filter((sentence) => !ABOUT_POSTING.test(sentence) && (!ABOUT_REPLYING.test(sentence) || ABOUT_THE_WORK.test(sentence)))
+    .map((sentence) => sentence.replace(POSTED_ON, ''))
+    .filter((sentence) => !ABOUT_REPLYING.test(sentence) || ABOUT_THE_WORK.test(sentence))
     .join('\n');
 
   // A written date is more exact than "within N hours", so it is tried first.
@@ -164,7 +168,7 @@ export function findDeadline(text, receivedAt) {
   if (lastDay) return lastDay;
 
   // Business days are counted as calendar days, which errs on the early side.
-  const within = relevant.match(/within\s+(\d{1,3})\s*(?:(?:business|working)\s+)?(hour|hr|day|week)s?/i);
+  const within = relevant.match(/within\s+(\d{1,3})\s*(?:(?:business|working)\s+)?(hour|hr|day|week)s?\b/i);
   if (!within) return null;
   const hours = Number(within[1]) * { hour: 1, hr: 1, day: 24, week: 168 }[within[2].toLowerCase()];
   return new Date(receivedAt.getTime() + hours * 3_600_000).toISOString();
@@ -225,10 +229,12 @@ export function findMeeting(text, receivedAt = new Date()) {
 }
 
 function findSlot(text) {
-  const morning = /\bmorning\b/i.test(text);
   // A plain "10-12" is not a time: one side needs minutes or am/pm.
   const slot = [...text.matchAll(SLOT)].find((match) => match[2] || match[3] || match[5] || match[6]);
   if (!slot) return null;
+  // Only a "morning" beside the times counts, and never the greeting.
+  const calm = text.replace(/good morning/gi, (greeting) => ' '.repeat(greeting.length));
+  const morning = /\bmorning\b/i.test(calm.slice(Math.max(0, slot.index - 40), slot.index + slot[0].length + 20));
   const [, fromHour, fromMinute, fromHalf, toHour, toMinute, toHalf] = slot;
   const clock = (hour, minute, half) => {
     let hours = Number(hour);

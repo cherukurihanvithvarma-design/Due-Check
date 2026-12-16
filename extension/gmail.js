@@ -17,7 +17,7 @@ export async function listIds(token, { after, before }, { extra = '', most = MOS
     const query = new URLSearchParams({
       q: `after:${after}${before ? ` before:${before}` : ''} -in:trash -in:sent -in:drafts ${extra}`,
       includeSpamTrash: 'true',
-      maxResults: '100',
+      maxResults: '500',
       ...(pageToken && { pageToken }),
     });
     const data = await call(`${BASE}?${query}`, token);

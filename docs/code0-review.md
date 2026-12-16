@@ -2,8 +2,8 @@
 
 Code0 was asked to trace a Gmail scan, review the flagging rules and review the date reading. It
 read the code and did not run it, so each point was checked before anything changed. The date,
-session and flagging examples became tests in `server/test/review.test.js`: all 21 failed on the old
-code and pass after the fixes, and the full set of 90 server tests passes. The scanning fixes are in
+session and flagging examples became tests in `server/test/review.test.js`: the first 21 failed on the old
+code and pass after the fixes. With the second round below, all 100 server tests pass. The scanning fixes are in
 the extension. They were checked by reading the code and for syntax, not yet by a scan in Chrome.
 
 The prompts used:
@@ -35,7 +35,7 @@ The prompts used:
 |---|---|---|
 | A sale or webinar could raise "Act now" or show as a session | Noise makes real alerts easy to ignore | Adverts are set aside first |
 | "Send the report to Priya" counted as a summons | Ordinary mail was flagged | Only a place such as a venue or hall counts |
-| A hall ticket mentioning a verification code was treated as routine | An exam could be missed | Hall tickets, admit cards and offer letters are never treated as routine |
+| A hall ticket mentioning a verification code was treated as routine | An exam could be missed | Hall tickets and admit cards, and offer letters named in the title, are kept |
 | "Unstoppable Labs" matched the job site Unstop | Its test link could be missed | Job site names match whole words |
 
 ## Scanning
@@ -45,6 +45,32 @@ The prompts used:
 | One unreadable mail stopped every scan | Mail after it was never checked | It is skipped and tried again next scan |
 | Being offline showed a raw browser error | The user could not tell what to do | A clear message is shown |
 | A line such as "Starts 11:00 AM" could cut off the subject | The mail lost its title | The subject is kept |
+
+## Second check, after the fixes
+
+Code0 was then asked to check the fixes and list the limitations. It found that some fixes had
+caused new problems. These became tests too, and the scan changes were run with a pretend Chrome,
+Gmail and server. They have not yet been run in Chrome itself.
+
+| Issue | Why it mattered | Result |
+|---|---|---|
+| "Within 5 weekdays" was read as 5 weeks | The deadline was far too late | Fixed |
+| "Good morning" turned an evening class into a morning one | The class would be missed | Fixed |
+| A mandatory webinar was treated as an advert | A required session was hidden | Fixed |
+| A hall ticket named only in the body was treated as routine | An exam could be missed | Fixed |
+| "Updated on 10 December: submit by 20 December" lost its date | A real deadline was lost | Fixed |
+| An RSVP or results date was taken as the deadline | The wrong date was shown | Fixed |
+| "Reply with your resume by" a date was ignored | A real deadline was lost | Fixed |
+| A mail that always failed held back every later scan | It was retried for ever | Fixed: given up after three scans |
+| Automatic scans stopped at 500 new mails | Older mail was never checked | Fixed: up to 3,000 |
+| Automatic scan errors were silent | It looked as if scans were working | Fixed: a mark on the icon and a message in the popup |
+| The unread check was skipped above 3,000 unread mails | Old flags stayed | Fixed up to 10,000; listed as a limitation |
+| Scans may not restart after Chrome does | No new alerts | Fixed: restarted with Chrome |
+| Job site mail domains such as indeedemail.com | Treated as a company | Fixed |
+| A public launch needs Google review, hosting and accounts | Cannot be offered to everyone yet | Listed as a limitation |
+
+One point was not right: Code0 reported that a real Google client ID is committed. The Git history
+holds only the placeholder.
 
 ## Still open
 

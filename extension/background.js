@@ -7,11 +7,18 @@ const APP = 'http://localhost:5173';
 const MENU_ID = 'send-to-tracker';
 const ALARM = 'scan-mail';
 const REMIND = 'remind';
+const SCAN_EVERY = 5; // minutes; only new mail is read, so this is cheap
+const GIVE_UP_AFTER = 3; // scans that could not read the same mail
 
 // Reminders do not need Gmail access, so they start as soon as the extension does.
 const startReminders = () => chrome.alarms.create(REMIND, { delayInMinutes: 1, periodInMinutes: 30 });
 chrome.runtime.onInstalled.addListener(startReminders);
 chrome.runtime.onStartup.addListener(startReminders);
+// Automatic scans carry on after Chrome is restarted.
+chrome.runtime.onStartup.addListener(async () => {
+  const { lastScan } = await chrome.storage.local.get('lastScan');
+  if (lastScan) chrome.alarms.create(ALARM, { periodInMinutes: SCAN_EVERY });
+});
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({ id: MENU_ID, title: 'Send to Due Check', contexts: ['selection'] });
@@ -47,7 +54,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === ALARM) scan(false, { type: 'new' }).catch((error) => console.warn(error.message));
+  if (alarm.name === ALARM) scan(false, { type: 'new' }).catch(showFailure);
   if (alarm.name === REMIND) remind().catch((error) => console.warn(error.message));
 });
 
@@ -91,6 +98,18 @@ function notify(flagged) {
   });
 }
 
+/** An automatic scan has no popup to report to, so a failure is marked on the icon. */
+async function showFailure(error) {
+  if (running && error.message === 'A scan is already running.') return;
+  await chrome.storage.local.set({ lastError: error.message });
+  await chrome.action.setBadgeText({ text: '!' });
+}
+
+async function clearFailure() {
+  await chrome.storage.local.remove('lastError');
+  await chrome.action.setBadgeText({ text: '' });
+}
+
 // One scan at a time, so the timer and the button never read the same mail twice.
 let running = null;
 
@@ -121,7 +140,7 @@ async function reportPeriod(range, counts) {
 /** Notes which of the last 30 days' mails you have opened in Gmail since. */
 async function syncUnread(token) {
   const after = Math.floor(Date.now() / 1000) - 30 * 86_400;
-  const unread = await listIds(token, { after }, { extra: 'is:unread', most: 3000 });
+  const unread = await listIds(token, { after }, { extra: 'is:unread', most: 10000 });
   // With an incomplete list, unread mail would be mistaken for opened mail.
   if (!unread.cut) await sendUnread(new Date(after * 1000).toISOString(), unread.ids);
 }
@@ -138,17 +157,19 @@ async function forgetOlderReads() {
 
 async function readMail(interactive, choice) {
   await forgetOlderReads();
-  const { seenIds = [], lastScan } = await chrome.storage.local.get(['seenIds', 'lastScan']);
+  const { seenIds = [], lastScan, attempts = {} } = await chrome.storage.local.get(['seenIds', 'lastScan', 'attempts']);
   const range = scanRange(choice, lastScan);
   const startedAt = Math.floor(Date.now() / 1000);
   const token = await getToken(interactive);
 
   const seen = new Set(seenIds);
-  const { ids, cut } = await listIds(token, range);
+  // New mail is followed up to 3,000, so a busy gap is not left half read. A chosen month or
+  // range stays at 500, to keep one click short.
+  const { ids, cut } = await listIds(token, range, choice.type === 'new' ? { most: 3000 } : {});
   // Mail checked before is not downloaded again, and deleted mail does not come back.
   const fresh = ids.filter((id) => !seen.has(id));
   const flagged = [];
-  let failed = 0;
+  const unreadable = [];
   let failedInARow = 0;
 
   try {
@@ -165,7 +186,7 @@ async function readMail(interactive, choice) {
         failedInARow = 0;
       } catch (error) {
         // One unreadable mail is left for next time. Several together mean something is down.
-        failed += 1;
+        unreadable.push(id);
         failedInARow += 1;
         if (failedInARow === 3) throw error;
       }
@@ -176,12 +197,28 @@ async function readMail(interactive, choice) {
     await chrome.storage.local.set({ seenIds: [...seen].slice(-5000) });
   }
 
+  // A mail is given up after a few tries, but only when other mail got through, so that a
+  // stopped server never costs you a mail.
+  let waiting = unreadable.length;
+  if (unreadable.length < fresh.length) {
+    for (const id of unreadable) {
+      attempts[id] = (attempts[id] ?? 0) + 1;
+      if (attempts[id] < GIVE_UP_AFTER) continue;
+      seen.add(id);
+      delete attempts[id];
+      waiting -= 1;
+    }
+    await chrome.storage.local.set({ attempts, seenIds: [...seen].slice(-5000) });
+  }
+
   await syncUnread(token);
 
-  // After a failure the start point stays put, so the next scan reaches that mail again.
-  if (choice.type === 'new' && failed === 0) await chrome.storage.local.set({ lastScan: startedAt });
-  await chrome.alarms.create(ALARM, { periodInMinutes: 5 }); // only new mail is read, so this is cheap
+  // While a mail is still to be retried, the start point stays put so it is listed again.
+  if (choice.type === 'new' && waiting === 0) await chrome.storage.local.set({ lastScan: startedAt });
+  await clearFailure();
+  await chrome.alarms.create(ALARM, { periodInMinutes: SCAN_EVERY });
 
+  const failed = unreadable.length;
   const counts = { checked: fresh.length - failed, skipped: ids.length - fresh.length, failed, cut };
   // A month or date scan answers for the whole period, including mail scanned before.
   if (choice.type !== 'new') return reportPeriod(range, counts);

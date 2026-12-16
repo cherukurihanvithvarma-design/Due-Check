@@ -67,7 +67,7 @@ async function scan() {
     else {
       const skipped = result.skipped ? `, ${result.skipped} already scanned` : '';
       const failed = result.failed ? ` ${result.failed} could not be read; they will be tried again.` : '';
-      const cut = result.cut ? ' Stopped at 500; pick a shorter range for the rest.' : '';
+      const cut = result.cut ? ' Too many to read at once; pick a shorter range for the rest.' : '';
       showStatus(
         result.total === undefined
           ? `${result.checked} new emails checked${skipped}, ${result.important} important.${failed}${cut}`
@@ -92,6 +92,11 @@ $('from').value = `${today.slice(0, 7)}-01`;
 
 $('scan-type').addEventListener('change', showPickers);
 $('scan').addEventListener('click', scan);
+
+// Why the last automatic scan failed, if it did.
+chrome.storage.local.get('lastError').then(({ lastError }) => {
+  if (lastError && gmailReady) showStatus(`The last automatic scan failed: ${lastError}`, true);
+});
 
 // A scan may already be running from before the popup was opened.
 chrome.storage.local.get('progress').then(({ progress }) => showProgress(progress));

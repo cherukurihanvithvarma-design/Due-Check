@@ -1,5 +1,5 @@
 // Mail from a company or college itself, not from a job board writing about one.
-const JOB_BOARDS = /\b(?:linkedin|naukri|glassdoor|unstop|internshala|indeed|foundit)\b/i;
+const JOB_BOARDS = /\b(?:linkedin|naukri|glassdoor|unstop|internshala|indeed(?:e?mail)?|foundit)\b/i;
 const COMPANIES = /\b(?:tcs|tcsion|accenture|infosys|wipro|cognizant|capgemini|deloitte|springboard)/i;
 const COLLEGE = /\.(?:edu|edu\.in|ac\.in)$/i;
 const PLACEMENT = /offer letter|post offer|campus (?:drive|recruitment)|placement|interview|shortlist|onboarding/i;

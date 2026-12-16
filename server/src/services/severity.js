@@ -12,8 +12,9 @@ const FRESH = 14 * 24 * 3_600_000; // older mail is no longer waited on
 const URGENT_FOR = 3 * 24 * 3_600_000; // "immediately" means little after a few days
 // Sales and webinars stay adverts even when they carry a joining link.
 const PROMOTION = /\d+% off|coupon|black friday|cyber (?:week|monday)|masterclass|webinar/i;
-// A title like this is never written off as routine, whatever else the mail mentions.
-const NEVER_ROUTINE = /hall ticket|admit card|shortlisted|offer letter|interview invitation/i;
+// Mail like this is never written off as routine, whatever else it mentions.
+const ADMITS_YOU = /hall ticket|admit card/i; // looked for in the opening too
+const NEVER_ROUTINE = /hall ticket|admit card|shortlisted|offer letter|interview invitation|mandatory|compulsory/i;
 const CLEARLY_IMPORTANT = 0.3; // distance from the model's boundary
 
 /** How serious a mail is right now, with the reasons. Worked out on each read, as time passes. */
@@ -32,7 +33,7 @@ export function severity(mail, now = new Date(), { related = { count: 0 }, score
   // Adverts and alerts are set aside first, so that no rule below can raise them.
   const opening = `${mail.title} ${text?.slice(0, 400)}`;
   const advert = PROMOTION.test(mail.title ?? '') || (!meeting && ROUTINE.test(opening));
-  if (important !== true && advert && !NEVER_ROUTINE.test(mail.title ?? '')) {
+  if (important !== true && advert && !NEVER_ROUTINE.test(mail.title ?? '') && !ADMITS_YOU.test(opening)) {
     return { level: 'low', reasons: ['A routine alert, code or advert'] };
   }
 

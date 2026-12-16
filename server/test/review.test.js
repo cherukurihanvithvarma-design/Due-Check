@@ -70,3 +70,31 @@ describe('flagging', () => {
     assert.match(readHeader(text).text, /^Subject: Test slot/);
   });
 });
+
+// Cases from the second Code0 check, after the first set of fixes.
+describe('second review', () => {
+  it('does not read "weekdays" as weeks', () => assert.equal(deadline('Submit within 5 weekdays.'), null));
+  it('keeps the deadline next to an "updated on" date', () => {
+    assert.equal(deadline('Updated on 10 December: submit by 20 December.'), '12/20 23:59');
+  });
+  it('keeps "shared by" a date', () => assert.equal(deadline('Documents must be shared by 20 December.'), '12/20 23:59'));
+  it('ignores an RSVP date', () => assert.equal(deadline('RSVP deadline: 5 December.'), null));
+  it('reads a reply that asks for a resume', () => {
+    assert.equal(deadline('Please reply with your resume by 20 December.'), '12/20 23:59');
+  });
+  it('prefers the interview date to a results date', () => {
+    assert.equal(deadline('Interview on 18 December. Results will be announced by 25 December.'), '12/18 23:59');
+  });
+  it('is not misled by "good morning"', () => {
+    assert.deepEqual(slot('Good morning students. Join the class today 6:30 to 8:30.'), ['12/16 18:30', '12/16 20:30']);
+  });
+  it('keeps a mandatory webinar', () => {
+    const meeting = { link: 'https://zoom.us/j/1', at: '2026-12-16T18:00:00' };
+    assert.equal(level({ title: 'Mandatory placement webinar', text: 'Join: https://zoom.us/j/1', meeting }), 'high');
+  });
+  it('protects a hall ticket named only in the body', () => {
+    const mail = { title: 'Your exam details', text: 'Download your hall ticket with the verification code 483920.', deadline: '2026-12-20' };
+    assert.notEqual(level(mail), 'low');
+  });
+  it('knows a job site by its mail domain', () => assert.equal(isJobBoard({ address: 'alerts@indeedemail.com' }), true));
+});
