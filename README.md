@@ -116,8 +116,16 @@ On the Flagged page, type a sentence such as "I will get a mail from Accenture i
 Mail naming that company (sender, subject, text or link), from the last 30 days up to the date given,
 goes to the top, including no-reply and spam mail that was scanned.
 
+## Your data stays yours
+
+There is no shared or hosted database. Each install creates its own MongoDB database on that
+computer, and the server answers only local requests. Everyone starts with the same basic rules and
+starter examples from the code. What the app then learns from your mail stays in your database and
+changes nothing for anyone else.
+
 ## Known limitations
 
+- One database per computer, with no accounts: if two mailboxes are used on one computer, their mail and learning are mixed.
 - The pre-intimation check reads sentences with plain rules, not a language model. It understands names after from, by or of (or in quotes) and common time phrases, and shows what it understood.
 - A matching name is not proof of the sender: check links in spam before opening them.
 - Companies are recognised from a short built-in list, college addresses and placement words in the subject. Others get no priority until you teach or mark their mail.
