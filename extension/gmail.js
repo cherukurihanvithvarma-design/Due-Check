@@ -1,4 +1,5 @@
 // Read-only access to Gmail.
+import { bodyText } from './body.js';
 const BASE = 'https://gmail.googleapis.com/gmail/v1/users/me/messages';
 
 export async function getToken(interactive) {
@@ -27,9 +28,9 @@ export async function listIds(token, { after, before }) {
   return { ids: ids.slice(0, MOST), cut: Boolean(pageToken) };
 }
 
-/** Headers and a short preview only. The message body is never requested. */
-export async function getSummary(id, token) {
-  const data = await call(`${BASE}/${id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`, token);
+/** The sender, subject and text of one message. Attachments are not downloaded. */
+export async function getMessage(id, token) {
+  const data = await call(`${BASE}/${id}?format=full`, token);
   const header = (name) =>
     data.payload.headers.find((h) => h.name.toLowerCase() === name)?.value ?? '';
 
@@ -37,7 +38,7 @@ export async function getSummary(id, token) {
     gmailId: id,
     sender: header('from') || 'Unknown sender',
     subject: header('subject') || '(no subject)',
-    snippet: data.snippet ?? '',
+    body: bodyText(data.payload) || data.snippet || '',
     receivedAt: new Date(Number(data.internalDate)).toISOString(),
   };
 }

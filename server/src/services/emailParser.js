@@ -191,3 +191,34 @@ function findTime(after) {
   if (time[3]) hours = (hours % 12) + (time[3].toLowerCase().startsWith('p') ? 12 : 0);
   return { hours, minutes: Number(time[2] ?? 0) };
 }
+
+const MEETING_HOST = /meet\.google\.com|zoom\.us\/|teams\.(?:microsoft|live)\.com|webex\.com|gotomeet/i;
+const CLOCK = /\b(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\b|\b([01]?\d|2[0-3]):([0-5]\d)\b/i;
+
+/** A meeting to join: its link and, if the mail says, when. Returns null for other mail. */
+export function findMeeting(text, receivedAt = new Date()) {
+  const link = [...text.matchAll(/https?:\/\/[^\s<>()"']+/g)]
+    .map((match) => match[0].replace(/[.,;:]+$/, ''))
+    .find((url) => url.length <= 1000 && MEETING_HOST.test(url));
+  return link ? { link, at: findMeetingTime(text, receivedAt) } : null;
+}
+
+function findMeetingTime(text, receivedAt) {
+  const written = text.match(new RegExp(DATE, 'i'));
+  const clock = text.replace(/https?:\S+/g, '').match(CLOCK);
+  const relative = text.match(/\b(today|tonight|tomorrow)\b/i)?.[1].toLowerCase();
+  if (!written && !clock && !relative) return null;
+
+  let day = new Date(receivedAt);
+  if (written) {
+    const parsed = readDate(text, written, receivedAt);
+    if (parsed) day = new Date(parsed);
+  } else if (relative === 'tomorrow') {
+    day.setDate(day.getDate() + 1);
+  }
+
+  if (!clock) day.setHours(23, 59, 0, 0);
+  else if (clock[3]) day.setHours((Number(clock[1]) % 12) + (clock[3].toLowerCase() === 'p' ? 12 : 0), Number(clock[2] ?? 0), 0, 0);
+  else day.setHours(Number(clock[4]), Number(clock[5]), 0, 0);
+  return day.toISOString();
+}

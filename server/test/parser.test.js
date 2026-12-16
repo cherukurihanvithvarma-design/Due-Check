@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { findChecklist, findLink, findSender, findTitle, parseEmail } from '../src/services/emailParser.js';
+import { findChecklist, findLink, findMeeting, findSender, findTitle, parseEmail } from '../src/services/emailParser.js';
 
 const received = new Date(2026, 11, 16, 10, 0);
 const deadline = (text) => parseEmail(text, received).deadline;
@@ -44,5 +44,26 @@ describe('mail parser', () => {
     const text = '1. Requirements\n- Build an API.\n* Code quality: 20 points\nPlease submit the following:\nA short report.';
 
     assert.deepEqual(findChecklist(text), ['Build an API.', 'A short report.']);
+  });
+});
+
+describe('meetings', () => {
+  const received = new Date(2026, 11, 17, 9);
+
+  it('reads the link and the time to join', () => {
+    const meeting = findMeeting('Interview tomorrow at 5:30 PM. Join: https://meet.google.com/abc-defg-hij.', received);
+
+    assert.equal(meeting.link, 'https://meet.google.com/abc-defg-hij');
+    assert.equal(meeting.at, new Date(2026, 11, 18, 17, 30).toISOString());
+  });
+
+  it('uses a written date and a time given on another line', () => {
+    const meeting = findMeeting('Date: 20 December 2026\nTime: 14:00\nhttps://zoom.us/j/123', received);
+
+    assert.equal(meeting.at, new Date(2026, 11, 20, 14, 0).toISOString());
+  });
+
+  it('ignores mail without a meeting link', () => {
+    assert.equal(findMeeting('Apply at https://example.com/apply before 5 PM', received), null);
   });
 });

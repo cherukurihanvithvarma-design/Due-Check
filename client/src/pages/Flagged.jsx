@@ -18,7 +18,7 @@ export default function Flagged() {
   return (
     <>
       <h1>Flagged</h1>
-      <p className="muted">Important mail glows at the top. The rest waits below.</p>
+      <p className="muted">Important mail is on top. The rest waits below.</p>
 
       {loading && <Loading />}
       <ErrorMessage message={error} onRetry={reload} />
@@ -34,7 +34,7 @@ export default function Flagged() {
           group.length > 0 && (
             <section key={level} className={`group ${level}`}>
               <h2>{HEADINGS[level]}</h2>
-              <MailList mails={group} showHighlights />
+              <MailList mails={group} />
             </section>
           )
         );

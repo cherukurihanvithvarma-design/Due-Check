@@ -1,26 +1,25 @@
-/* Same warm colours as the web app. */
+/* Same light, inbox-like colours as the web app. */
 :root {
-  color-scheme: light dark;
-  --ink: light-dark(#3d2127, #f8e9dc);
-  --muted: light-dark(#7a5a58, #cbaa9c);
-  --paper: light-dark(#fce8d8, #2a1a19);
-  --surface: light-dark(#fff9f3, #3a2624);
-  --line: light-dark(#ecc9b0, #58403a);
-  --berry: light-dark(#9c2f4a, #ff9fb0);
-  --on-berry: light-dark(#fff9f3, #3d0f1b);
-  --amber: light-dark(#a35d00, #ffc164);
-  --alarm: light-dark(#b8321f, #ff8d74);
-  --display: Candara, 'Segoe UI', system-ui, sans-serif;
+  color-scheme: light;
+  --ink: #1f1f1f;
+  --muted: #5f6368;
+  --paper: #fff;
+  --surface: #f6f8fc;
+  --line: #e4e7ec;
+  --accent: #0b57d0;
+  --amber: #b06000;
+  --alarm: #c5221f;
+  --display: 'Google Sans', Roboto, 'Segoe UI', Arial, sans-serif;
 }
 
 body {
   width: 300px;
   margin: 0;
-  font: 14px/1.45 Candara, 'Segoe UI', system-ui, sans-serif;
+  font: 14px/1.45 var(--display);
   color: var(--ink);
   background: var(--paper);
 }
-header { font-family: var(--display); font-size: 15px; padding: 9px 14px; border-bottom: 3px solid var(--berry); }
+header { font-family: var(--display); font-size: 15px; padding: 9px 14px; border-bottom: 3px solid var(--accent); }
 main { padding: 12px 14px 14px; }
 h1 { font-family: var(--display); font-size: 16px; line-height: 1.2; margin: 0; }
 p { margin: 3px 0; }
@@ -29,7 +28,7 @@ code { font-family: Consolas, monospace; background: var(--surface); padding: 0 
 
 #next {
   background: var(--surface);
-  border-left: 5px solid var(--berry);
+  border-left: 5px solid var(--accent);
   padding: 10px 12px;
   margin-bottom: 10px;
   overflow-wrap: anywhere;
@@ -47,13 +46,13 @@ button {
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 999px;
   cursor: pointer;
 }
-button:hover:not(:disabled) { border-color: var(--berry); }
+button:hover:not(:disabled) { border-color: var(--accent); }
 button:disabled { opacity: 0.5; cursor: default; }
-button:focus-visible { outline: 3px solid var(--berry); outline-offset: 1px; }
-.primary { background: var(--berry); border-color: var(--berry); color: var(--on-berry); }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.primary, .primary:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #fff; }
 
 .gmail { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 6px; }
 #status, .tip { color: var(--muted); font-size: 12px; }

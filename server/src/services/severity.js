@@ -5,7 +5,10 @@ const PRESSING = /\b(mandatory|compulsory|urgent|immediately|last date|final (?:
 const CLEARLY_IMPORTANT = 0.3; // distance from the model's boundary
 
 /** How serious a mail is right now, with the reasons. Worked out on each read, as time passes. */
-export function severity({ deadline, category, text, done, important }, now = new Date(), { related = { count: 0 }, score = 0 } = {}) {
+export function severity(mail, now = new Date(), { related = { count: 0 }, score = 0 } = {}) {
+  const { category, text, done, important, meeting } = mail;
+  // A meeting you have to join counts as a deadline, if the mail gave no other.
+  const deadline = mail.deadline ?? meeting?.at;
   if (done) return { level: 'done', reasons: [] };
   if (important === false) return { level: 'low', reasons: ['You marked this as not important'] };
 
@@ -15,7 +18,7 @@ export function severity({ deadline, category, text, done, important }, now = ne
 
   if (deadline) {
     const hours = (new Date(deadline) - now) / 3_600_000;
-    if (hours < 0) return { level: 'missed', reasons: ['The deadline has passed'] };
+    if (hours < 0) return { level: 'missed', reasons: [mail.deadline ? 'The deadline has passed' : 'The meeting time has passed'] };
     points += hours <= 48 ? 3 : hours <= 168 ? 2 : 1;
     if (hours <= 48) reasons.push('Due within two days');
     else if (hours <= 168) reasons.push('Due this week');

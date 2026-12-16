@@ -24,7 +24,7 @@ The app opens with the mail already read. Check it and click **Remember this mai
    first time and only what arrived since after that. You can also pick one month or two dates. Mail
    already scanned is never read again. It scans by itself every six hours.
 
-Access is read-only. Only the sender, subject and short preview of each mail are stored, in
-your local MongoDB.
+Access is read-only. The sender, subject and text of each scanned mail (no attachments) are stored
+in your local MongoDB, on your computer only.
 
 Do not commit your own client ID to a public repository.

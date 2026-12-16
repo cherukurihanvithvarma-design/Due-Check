@@ -7,6 +7,7 @@ import { ErrorMessage, Loading } from '../components/States.jsx';
 import Verdict from '../components/Verdict.jsx';
 import { useLoad } from '../hooks/useLoad.js';
 import { useTitle } from '../hooks/useTitle.js';
+import { gmailUrl, linkFlag } from '../utils/flags.js';
 
 export default function MailDetail() {
   const { id } = useParams();
@@ -18,12 +19,16 @@ export default function MailDetail() {
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [newItem, setNewItem] = useState('');
+  const [now] = useState(() => Date.now());
   useTitle(mail?.title);
 
   if (loading) return <Loading />;
   if (error) return <ErrorMessage message={error} onRetry={reload} />;
 
   const isImportant = ['high', 'medium'].includes(mail.severity.level);
+
+  const expired = linkFlag(mail, now)?.expired;
+  const openLink = mail.meeting?.link ?? mail.link;
 
   // Run a change, show the saved result, and report any failure.
   async function run(action) {
@@ -66,11 +71,26 @@ export default function MailDetail() {
       <p><Link to="/">Back to flagged mail</Link></p>
       <h1>{mail.title}</h1>
       <Verdict key={mail.updatedAt} mail={mail} />
-      {mail.link && <p><a className="button primary" href={mail.link} target="_blank" rel="noreferrer">Open the link</a></p>}
+      <div className="actions">
+        {openLink && !expired && (
+          <a className="button primary" href={openLink} target="_blank" rel="noreferrer">
+            {mail.meeting ? 'Join meeting' : 'Open the link'}
+          </a>
+        )}
+        <a className="button" href={gmailUrl(mail)} target="_blank" rel="noreferrer">View in Gmail</a>
+      </div>
+      {openLink && expired && (
+        <p className="muted">
+          The link’s time has passed. <a href={openLink} target="_blank" rel="noreferrer">Open it anyway</a>
+        </p>
+      )}
       <ErrorMessage message={actionError} />
 
       <section className="panel">
-        <h2>To send or do</h2>
+        <h2>Your to-do list</h2>
+        <p className="muted">
+          {mail.checklist.length > 0 ? 'Picked out of the mail. ' : ''}Tick a step when you finish it. It is only for you; nothing is sent.
+        </p>
         <ul className="checklist">
           {mail.checklist.map((item) => (
             <li key={item._id}>
@@ -108,11 +128,6 @@ export default function MailDetail() {
           </div>
         )}
       </form>
-
-      <details>
-        <summary>The original mail</summary>
-        <p className="original">{mail.text}</p>
-      </details>
 
       <div className="actions">
         <button type="button" className="primary" disabled={busy || edits !== null} onClick={() => run(() => updateMail(id, { done: !mail.done }))}>

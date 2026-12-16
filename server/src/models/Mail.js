@@ -37,6 +37,8 @@ const mailSchema = new mongoose.Schema(
     // True once you have saved or edited it yourself. Only these mails teach the classifier.
     confirmed: { type: Boolean, default: false },
     gmailId: { type: String, maxlength: 100 },
+    // When the mail arrived, so words like "tomorrow" mean the right day.
+    receivedAt: { type: Date },
   },
   { timestamps: true },
 );

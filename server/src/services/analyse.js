@@ -1,7 +1,7 @@
 import { Mail } from '../models/Mail.js';
 import { CATEGORIES } from './categories.js';
 import { classify, train } from './classifier.js';
-import { parseEmail } from './emailParser.js';
+import { findMeeting, parseEmail } from './emailParser.js';
 import { countRelated, findFamiliar, vector } from './familiarity.js';
 import { findHighlights } from './highlights.js';
 import { importanceScore, trainImportance } from './importance.js';
@@ -78,6 +78,7 @@ export async function analyse(raw, receivedAt = new Date(), sender = {}) {
     related: countRelated(draft, taught),
     score: importanceScore(boundary, text, draft.from),
     highlights: findHighlights(text),
+    meeting: findMeeting(text, receivedAt),
     learnedFrom: yours.length,
   };
 }

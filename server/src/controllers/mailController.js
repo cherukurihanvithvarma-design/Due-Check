@@ -1,5 +1,6 @@
 import { Mail } from '../models/Mail.js';
 import { analyse, loadLearned } from '../services/analyse.js';
+import { findMeeting } from '../services/emailParser.js';
 import { countRelated } from '../services/familiarity.js';
 import { findHighlights } from '../services/highlights.js';
 import { importanceScore } from '../services/importance.js';
@@ -17,11 +18,13 @@ const RANK = { high: 0, medium: 1, low: 2, missed: 3, done: 4 };
 function view(mail, { taught, model }) {
   const related = countRelated(mail, taught);
   const score = importanceScore(model, mail.text, mail.from);
+  const meeting = findMeeting(mail.text, mail.receivedAt ?? mail.createdAt);
   return {
     ...mail.toObject(),
+    meeting,
     highlights: findHighlights(mail.text),
     related,
-    severity: severity(mail, new Date(), { related, score }),
+    severity: severity({ ...mail.toObject(), meeting }, new Date(), { related, score }),
   };
 }
 
@@ -39,7 +42,7 @@ export async function listMails(req, res) {
   const [found, learned] = await Promise.all([Mail.find().sort({ createdAt: -1 }).limit(300), loadLearned()]);
   const mails = found.map((mail) => view(mail, learned));
   // Most serious first; then the one most like what you taught; then the nearest deadline.
-  const due = (mail) => (mail.deadline ? mail.deadline.getTime() : Infinity);
+  const due = (mail) => new Date(mail.deadline ?? mail.meeting?.at ?? 8.64e15).getTime();
   mails.sort(
     (a, b) =>
       RANK[a.severity.level] - RANK[b.severity.level] || b.related.count - a.related.count || due(a) - due(b) || 0,
@@ -70,7 +73,7 @@ export async function ingestMail(req, res) {
   const clean = (value) => (typeof value === 'string' ? value.trim().slice(0, 200) : '');
   const draft = await analyse(text, receivedAt, { from: clean(from), address: clean(address).toLowerCase() });
   // A repeated gmailId is rejected by the unique index and becomes a 409.
-  const mail = await Mail.create({ ...pick(draft, FIELDS), gmailId, source: 'scanned' });
+  const mail = await Mail.create({ ...pick(draft, FIELDS), gmailId, source: 'scanned', receivedAt });
   res.status(201).json({ saved: true, mail: await viewOne(mail) });
 }
 

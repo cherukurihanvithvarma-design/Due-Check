@@ -8,9 +8,12 @@ the mail you keep.
 ## Features
 - **Teach:** paste a mail (header lines from Gmail are fine) to get its title, sender, deadline,
   link and key lines, all correctable. Say whether mail like it matters to you.
-- **Flagged:** important mail glows at the top with the reason; ordinary mail waits below.
+- **Flagged:** important mail is on top with the reason; ordinary mail waits below.
 - Mail like something you taught is ranked higher, more so the more often you taught it.
 - Text that is not a mail is rejected.
+- Meetings get their own flag with the time to join, and links are shown as expired once it passes
+  (judged by the time in the mail; the link itself is not opened).
+- Each mail links back to Gmail; this app is not a mail reader.
 - Checklist per mail, mark as done, mark important or not, delete.
 - Chrome extension: send selected mail text to the app, reminders as deadlines near, and Gmail
   scanning (new mail only, one month or between two dates), repeated every six hours (needs the setup in [extension/README.md](extension/README.md)).
@@ -121,8 +124,8 @@ These reviews were done on the first version of the project, an assignment track
 **Extension and Gmail**
 - The importance model is small: it follows your labels closely and needs corrections to improve.
 - Gmail scanning needs your own Google OAuth client ID and has not been tested with a real account.
-- A scan reads only the sender, subject and short preview, up to 500 messages per
-  scan.
+- A scan reads only the sender, subject and text (not attachments), up to 500
+  messages per scan.
 - Automatic scans start after the first manual one and run only while Chrome is open.
 - The extension expects the app on its default ports, 4000 and 5173.
 

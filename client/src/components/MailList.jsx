@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatDate, timeLeft } from '../utils/date.js';
+import { linkFlag } from '../utils/flags.js';
 
-/** Mails as rows: what it is, who sent it, when it is due and, if asked, its key lines. */
-export default function MailList({ mails, showHighlights }) {
+/** Mails as inbox rows: sender, subject and a key line, then the time that is left. */
+export default function MailList({ mails }) {
   const [now] = useState(() => Date.now());
 
   return (
@@ -11,29 +12,27 @@ export default function MailList({ mails, showHighlights }) {
       {mails.map((mail) => {
         const { level } = mail.severity;
         const past = level === 'done' || level === 'missed';
-        const { count } = mail.related;
+        const flag = linkFlag(mail, now);
+        const due = mail.deadline ?? mail.meeting?.at;
 
         return (
           <li key={mail._id} className={level}>
             <Link to={`/mails/${mail._id}`}>
-              <span className="title">{mail.title}</span>
-              <span className="muted">
-                {mail.category}
-                {mail.from && ` from ${mail.from}`}
-                {showHighlights && count > 0 && `, like ${count} you taught me`}
+              <span className="sender">{mail.from || mail.category}</span>
+              <span className="summary">
+                <span className="title">{mail.title}</span>
+                <span className="snippet">{mail.highlights[0] ?? mail.category}</span>
               </span>
-              {mail.deadline && (
-                <span className="when">
-                  {past ? formatDate(mail.deadline) : timeLeft(mail.deadline, now).label}
-                  {!past && <small>{formatDate(mail.deadline)}</small>}
-                </span>
-              )}
-              {showHighlights && mail.highlights.length > 0 && (
-                <span className="lines">
-                  {mail.highlights.slice(0, 2).map((line) => <span key={line}>{line}</span>)}
+              {flag && <span className={flag.expired ? 'chip expired' : 'chip'}>{flag.label}</span>}
+              {due && (
+                <span className="when" title={formatDate(due)}>
+                  {past ? formatDate(due) : timeLeft(due, now).label}
                 </span>
               )}
             </Link>
+            {flag && !flag.expired && mail.meeting && (
+              <a className="join" href={mail.meeting.link} target="_blank" rel="noreferrer">Join</a>
+            )}
           </li>
         );
       })}

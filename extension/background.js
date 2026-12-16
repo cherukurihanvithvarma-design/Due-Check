@@ -1,6 +1,6 @@
 import { getMails, ingestMail } from './api.js';
 import { dueReminders } from './remind.js';
-import { getSummary, getToken, listIds } from './gmail.js';
+import { getMessage, getToken, listIds } from './gmail.js';
 import { scanRange } from './range.js';
 
 const APP = 'http://localhost:5173';
@@ -56,11 +56,11 @@ chrome.notifications.onClicked.addListener(() => chrome.tabs.create({ url: APP }
 async function remind() {
   const { reminded = {} } = await chrome.storage.local.get('reminded');
   for (const mail of dueReminders(await getMails(), reminded)) {
-    const hours = Math.max(1, Math.round((new Date(mail.deadline) - Date.now()) / 3_600_000));
+    const hours = Math.max(1, Math.round((new Date(mail.deadline ?? mail.meeting.at) - Date.now()) / 3_600_000));
     chrome.notifications.create(mail._id, {
       type: 'basic',
       iconUrl: 'icon.png',
-      title: `Due in ${hours}h`,
+      title: mail.deadline ? `Due in ${hours}h` : `Meeting in ${hours}h`,
       message: mail.title,
     });
     reminded[mail._id] = Date.now();
@@ -91,10 +91,10 @@ async function readMail(interactive, choice) {
 
   try {
     for (const id of fresh) {
-      const { gmailId, sender, subject, snippet, receivedAt } = await getSummary(id, token);
+      const { gmailId, sender, subject, body, receivedAt } = await getMessage(id, token);
       const from = sender.replace(/\s*<[^>]*>/, '').replaceAll('"', '');
       const address = sender.match(/<([^>]+)>/)?.[1] ?? sender;
-      if (await ingestMail({ gmailId, from, address, text: `Subject: ${subject}\n${snippet}`, receivedAt })) important += 1;
+      if (await ingestMail({ gmailId, from, address, text: `Subject: ${subject}\n${body}`, receivedAt })) important += 1;
       seen.add(id);
     }
   } finally {
