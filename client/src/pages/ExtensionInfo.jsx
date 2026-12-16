@@ -5,11 +5,11 @@ export default function ExtensionInfo() {
   return (
     <div>
       <h1>Browser extension</h1>
-      <p>A Chrome extension that brings your mail into Due Diary.</p>
+      <p>A Chrome extension that brings your mail into Due Check.</p>
 
       <h2>What it does</h2>
       <ul>
-        <li>Select a mail’s text, right-click and choose “Send to Due Diary”.</li>
+        <li>Select a mail’s text, right-click and choose “Send to Due Check”.</li>
         <li>Shows your nearest deadline when you click its icon.</li>
         <li>Reminds you in the last two days before a deadline, more often for mail like what you taught.</li>
         <li>After a one-time Google setup, scans recent Gmail and flags mail that is serious or looks like what you taught.</li>

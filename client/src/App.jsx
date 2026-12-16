@@ -9,7 +9,7 @@ export default function App() {
     <>
       <a className="skip" href="#content">Skip to content</a>
       <header className="topbar">
-        <Link to="/" className="brand">Due Diary</Link>
+        <Link to="/" className="brand">Due Check</Link>
         <nav>
           <NavLink to="/" end>Flagged</NavLink>
           <NavLink to="/teach">Teach</NavLink>

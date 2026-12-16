@@ -13,7 +13,7 @@ chrome.runtime.onInstalled.addListener(startReminders);
 chrome.runtime.onStartup.addListener(startReminders);
 
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.create({ id: MENU_ID, title: 'Send to Due Diary', contexts: ['selection'] });
+  chrome.contextMenus.create({ id: MENU_ID, title: 'Send to Due Check', contexts: ['selection'] });
 });
 
 // Selected text opens the app with the mail already read. It works without any Gmail setup.
@@ -91,7 +91,7 @@ async function scan(interactive) {
     chrome.notifications.create({
       type: 'basic',
       iconUrl: 'icon.png',
-      title: 'Due Diary',
+      title: 'Due Check',
       message: important === 1 ? '1 mail needs your attention' : `${important} mails need your attention`,
     });
   }

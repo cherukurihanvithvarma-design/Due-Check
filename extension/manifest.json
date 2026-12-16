@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Due Diary",
+  "name": "Due Check",
   "version": "1.0.0",
   "description": "Send mail to your diary and see what is due next.",
   "icons": { "128": "icon.png" },

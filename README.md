@@ -1,7 +1,7 @@
-# Due Diary
+# Due Check
 
 A final-year student gets placement drives, shortlists, assessments, fee notices and event mail all
-in one inbox, and the ones with deadlines are easy to miss. Paste a mail into Due Diary and it picks
+in one inbox, and the ones with deadlines are easy to miss. Paste a mail into Due Check and it picks
 out the deadline and link, works out what kind of mail it is and how serious it is, and learns from
 the mail you keep.
 

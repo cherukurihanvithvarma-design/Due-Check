@@ -1,4 +1,4 @@
-# Due Diary extension
+# Due Check extension
 
 Keep the app's server and web app running while you use it.
 
@@ -9,7 +9,7 @@ The popup shows what is due next. If the app is not running it says so.
 2. Click **Load unpacked** and choose this `extension` folder.
 
 ## Add selected text (no setup needed)
-Select the text of an assignment email, right-click and choose **Send to Due Diary**.
+Select the text of an assignment email, right-click and choose **Send to Due Check**.
 The app opens with the mail already read. Check it and click **Remember this mail**.
 
 ## Gmail scanning (needs a Google setup)
