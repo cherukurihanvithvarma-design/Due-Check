@@ -174,7 +174,7 @@ changes nothing for anyone else.
 - A matching name is not proof of the sender: check links in spam before opening them.
 
 **Scanning and the app**
-- A scan reads the sender, subject and text, not attachments or pictures, A month or date scan reads up to
+- A scan reads the sender, subject and text, not attachments or pictures. A month or date scan reads up to
   500 mails; a new-mail scan up to 3,000. A mail that cannot be read is given up after three scans.
 - The list shows up to 2,000 mails (1,000 for a date range), with no paging or text search.
 - Running it needs Node, MongoDB and two terminals; there is no installer. The extension expects
