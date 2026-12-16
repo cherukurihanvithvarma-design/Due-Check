@@ -23,7 +23,7 @@ header { font-family: var(--display); font-size: 15px; padding: 9px 14px; border
 main { padding: 12px 14px 14px; }
 h1 { font-family: var(--display); font-size: 16px; line-height: 1.2; margin: 0; }
 p { margin: 3px 0; }
-code { font-family: Consolas, monospace; background: var(--surface); padding: 0 3px; }
+pre { font-family: Consolas, monospace; background: var(--surface); margin: 6px 0; padding: 6px 8px; border-radius: 6px; user-select: all; white-space: pre-wrap; }
 [hidden] { display: none !important; }
 
 #next {

@@ -10,9 +10,9 @@
     <main>
       <section id="offline" hidden>
         <h1>The app is not running</h1>
-        <p>Start it in two terminals, then try again.</p>
-        <p><code>cd server</code> then <code>npm start</code></p>
-        <p><code>cd client</code> then <code>npm run dev</code></p>
+        <p>Open two terminals in the project folder. Run one line in each, then try again.</p>
+        <pre>npm --prefix server start</pre>
+        <pre>npm --prefix client run dev</pre>
         <button id="retry" class="primary">Try again</button>
       </section>
 
