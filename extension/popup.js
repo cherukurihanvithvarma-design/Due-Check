@@ -1,5 +1,6 @@
 import { getMails } from './api.js';
 import { describeNext } from './next.js';
+import { scanRange } from './range.js';
 
 const APP = 'http://localhost:5173';
 const $ = (id) => document.getElementById(id);
@@ -33,13 +34,35 @@ function showStatus(message, isError = false) {
   $('status').className = isError ? 'error' : '';
 }
 
+function chosen() {
+  return { type: $('scan-type').value, month: $('month').value, from: $('from').value, to: $('to').value };
+}
+
+/** Shows only the pickers the chosen kind of scan needs. */
+function showPickers() {
+  $('pick-month').hidden = $('scan-type').value !== 'month';
+  $('pick-dates').hidden = $('scan-type').value !== 'dates';
+  showStatus('');
+}
+
 async function scan() {
+  const choice = chosen();
+  try {
+    scanRange(choice); // check the dates before doing anything
+  } catch (problem) {
+    showStatus(problem.message, true);
+    return;
+  }
   $('scan').disabled = true;
   showStatus('Scanning…');
   try {
-    const { result, error } = await chrome.runtime.sendMessage({ type: 'scan' });
+    const { result, error } = await chrome.runtime.sendMessage({ type: 'scan', choice });
     if (error) showStatus(error, true);
-    else showStatus(`${result.checked} new emails checked, ${result.important} important.`);
+    else {
+      const skipped = result.skipped ? `, ${result.skipped} already scanned` : '';
+      const cut = result.cut ? ' Stopped at 500; pick a shorter range for the rest.' : '';
+      showStatus(`${result.checked} new emails checked${skipped}, ${result.important} important.${cut}`);
+    }
   } catch (failure) {
     showStatus(failure.message, true);
   }
@@ -51,6 +74,12 @@ if (!gmailReady) {
   showStatus('Gmail scanning needs a one-time Google setup, described in extension/README.md.');
 }
 
+const today = new Date().toLocaleDateString('en-CA'); // yyyy-mm-dd
+$('from').max = $('to').max = $('to').value = today;
+$('month').max = $('month').value = today.slice(0, 7);
+$('from').value = `${today.slice(0, 7)}-01`;
+
+$('scan-type').addEventListener('change', showPickers);
 $('scan').addEventListener('click', scan);
 $('retry').addEventListener('click', refresh);
 $('app').addEventListener('click', () => chrome.tabs.create({ url: APP }));

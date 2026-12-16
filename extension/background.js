@@ -1,6 +1,7 @@
 import { getMails, ingestMail } from './api.js';
 import { dueReminders } from './remind.js';
-import { getSummary, getToken, listRecentIds } from './gmail.js';
+import { getSummary, getToken, listIds } from './gmail.js';
+import { scanRange } from './range.js';
 
 const APP = 'http://localhost:5173';
 const MENU_ID = 'send-to-tracker';
@@ -39,14 +40,14 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (message.type !== 'scan') return false;
 
-  scan(true)
+  scan(true, message.choice)
     .then((result) => reply({ result }))
     .catch((error) => reply({ error: error.message }));
   return true; // the reply comes later
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === ALARM) scan(false).catch((error) => console.warn(error.message));
+  if (alarm.name === ALARM) scan(false, { type: 'new' }).catch((error) => console.warn(error.message));
   if (alarm.name === REMIND) remind().catch((error) => console.warn(error.message));
 });
 
@@ -67,24 +68,41 @@ async function remind() {
   await chrome.storage.local.set({ reminded });
 }
 
-async function scan(interactive) {
-  const token = await getToken(interactive);
-  const { seenIds = [] } = await chrome.storage.local.get('seenIds');
-  const seen = new Set(seenIds);
+// One scan at a time, so the timer and the button never read the same mail twice.
+let running = null;
 
-  // Remembering what was checked also stops deleted mail from coming back.
-  const fresh = (await listRecentIds(token, seen.size === 0)).filter((id) => !seen.has(id));
+function scan(interactive, choice) {
+  if (running) return Promise.reject(new Error('A scan is already running.'));
+  running = readMail(interactive, choice).finally(() => (running = null));
+  return running;
+}
+
+async function readMail(interactive, choice) {
+  const { seenIds = [], lastScan } = await chrome.storage.local.get(['seenIds', 'lastScan']);
+  const range = scanRange(choice, lastScan);
+  const startedAt = Math.floor(Date.now() / 1000);
+  const token = await getToken(interactive);
+
+  const seen = new Set(seenIds);
+  const { ids, cut } = await listIds(token, range);
+  // Mail checked before is not downloaded again, and deleted mail does not come back.
+  const fresh = ids.filter((id) => !seen.has(id));
   let important = 0;
 
-  for (const id of fresh) {
-    const { gmailId, sender, subject, snippet, receivedAt } = await getSummary(id, token);
-    const from = sender.replace(/\s*<[^>]*>/, '').replaceAll('"', '');
-    const address = sender.match(/<([^>]+)>/)?.[1] ?? sender;
-    if (await ingestMail({ gmailId, from, address, text: `Subject: ${subject}\n${snippet}`, receivedAt })) important += 1;
-    seen.add(id);
+  try {
+    for (const id of fresh) {
+      const { gmailId, sender, subject, snippet, receivedAt } = await getSummary(id, token);
+      const from = sender.replace(/\s*<[^>]*>/, '').replaceAll('"', '');
+      const address = sender.match(/<([^>]+)>/)?.[1] ?? sender;
+      if (await ingestMail({ gmailId, from, address, text: `Subject: ${subject}\n${snippet}`, receivedAt })) important += 1;
+      seen.add(id);
+    }
+  } finally {
+    // Saved even if the scan stops half way, so the next one carries on from there.
+    await chrome.storage.local.set({ seenIds: [...seen].slice(-5000) });
   }
 
-  await chrome.storage.local.set({ seenIds: [...seen].slice(-1000) });
+  if (choice.type === 'new') await chrome.storage.local.set({ lastScan: startedAt });
   await chrome.alarms.create(ALARM, { periodInMinutes: 360 }); // every six hours
 
   if (important > 0) {
@@ -95,5 +113,5 @@ async function scan(interactive) {
       message: important === 1 ? '1 mail needs your attention' : `${important} mails need your attention`,
     });
   }
-  return { checked: fresh.length, important };
+  return { checked: fresh.length, skipped: ids.length - fresh.length, important, cut };
 }

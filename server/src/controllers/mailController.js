@@ -64,6 +64,9 @@ export async function ingestMail(req, res) {
   const { gmailId, from, address } = req.body;
   if (typeof gmailId !== 'string' || !gmailId) throw new HttpError(400, '"gmailId" is required');
 
+  // Checked before any work is done, so scanning the same mail again costs nothing.
+  if (await Mail.exists({ gmailId: { $eq: gmailId } })) throw new HttpError(409, 'This mail was scanned before');
+
   const clean = (value) => (typeof value === 'string' ? value.trim().slice(0, 200) : '');
   const draft = await analyse(text, receivedAt, { from: clean(from), address: clean(address).toLowerCase() });
   // A repeated gmailId is rejected by the unique index and becomes a 409.

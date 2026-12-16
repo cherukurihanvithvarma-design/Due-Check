@@ -6,15 +6,25 @@ export async function getToken(interactive) {
   return token;
 }
 
-/** Ids of recent mail, spam included. The first scan looks further back. */
-export async function listRecentIds(token, firstScan) {
-  const query = new URLSearchParams({
-    q: `newer_than:${firstScan ? 30 : 7}d -in:trash -in:sent -in:drafts`,
-    includeSpamTrash: 'true',
-    maxResults: firstScan ? '200' : '100',
-  });
-  const data = await call(`${BASE}?${query}`, token);
-  return (data.messages ?? []).map((message) => message.id);
+const MOST = 500; // one scan never reads more than this
+
+/** Ids of the mail between two times, spam included. Newest first. */
+export async function listIds(token, { after, before }) {
+  const ids = [];
+  let pageToken = '';
+  do {
+    const query = new URLSearchParams({
+      q: `after:${after}${before ? ` before:${before}` : ''} -in:trash -in:sent -in:drafts`,
+      includeSpamTrash: 'true',
+      maxResults: '100',
+      ...(pageToken && { pageToken }),
+    });
+    const data = await call(`${BASE}?${query}`, token);
+    ids.push(...(data.messages ?? []).map((message) => message.id));
+    pageToken = data.nextPageToken;
+  } while (pageToken && ids.length < MOST);
+
+  return { ids: ids.slice(0, MOST), cut: Boolean(pageToken) };
 }
 
 /** Headers and a short preview only. The message body is never requested. */

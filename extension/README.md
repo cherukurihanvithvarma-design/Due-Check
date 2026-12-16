@@ -20,8 +20,9 @@ The app opens with the mail already read. Check it and click **Remember this mai
    Gmail address as a test user.
 4. Create an OAuth client of type **Chrome extension** using the extension ID.
 5. Put the client ID in `manifest.json` in place of `YOUR_CLIENT_ID...`, then reload the extension.
-6. Click the extension icon, then **Scan Gmail**. The first scan reads the last 30 days; after
-   that it scans by itself every six hours, and reminds you as deadlines get close.
+6. Click the extension icon, then **Scan Gmail**. **Only new mail** reads this month the
+   first time and only what arrived since after that. You can also pick one month or two dates. Mail
+   already scanned is never read again. It scans by itself every six hours.
 
 Access is read-only. Only the sender, subject and short preview of each mail are stored, in
 your local MongoDB.

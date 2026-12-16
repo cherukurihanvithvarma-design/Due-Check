@@ -13,7 +13,7 @@ the mail you keep.
 - Text that is not a mail is rejected.
 - Checklist per mail, mark as done, mark important or not, delete.
 - Chrome extension: send selected mail text to the app, reminders as deadlines near, and Gmail
-  scanning every six hours (needs the setup in [extension/README.md](extension/README.md)).
+  scanning (new mail only, one month or between two dates), repeated every six hours (needs the setup in [extension/README.md](extension/README.md)).
 
 ## Technologies
 MongoDB, Express 5, React 19, Node.js 22, Mongoose, React Router, Vite, plain CSS.
@@ -121,8 +121,8 @@ These reviews were done on the first version of the project, an assignment track
 **Extension and Gmail**
 - The importance model is small: it follows your labels closely and needs corrections to improve.
 - Gmail scanning needs your own Google OAuth client ID and has not been tested with a real account.
-- A scan reads only the sender, subject and short preview: up to 200 messages from
-  the last 30 days the first time, then 100 from the last 7.
+- A scan reads only the sender, subject and short preview, up to 500 messages per
+  scan.
 - Automatic scans start after the first manual one and run only while Chrome is open.
 - The extension expects the app on its default ports, 4000 and 5173.
 

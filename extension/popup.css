@@ -59,3 +59,10 @@ button:focus-visible { outline: 3px solid var(--berry); outline-offset: 1px; }
 #status, .tip { color: var(--muted); font-size: 12px; }
 #status.error { color: var(--alarm); }
 .tip { margin-top: 10px; }
+
+.range { border: 0; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
+.range [hidden] { display: none; }
+.range label { display: block; }
+.range select, .range input { width: 100%; box-sizing: border-box; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 8px; padding: 5px 8px; color-scheme: light dark; }
+.range select option { color: CanvasText; background: Canvas; }
+.dates { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }

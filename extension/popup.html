@@ -26,7 +26,23 @@
         <button id="app" class="primary">Open tracker</button>
 
         <section class="gmail">
-          <button id="scan">Scan Gmail</button>
+          <fieldset class="range">
+          <label for="scan-type">Scan</label>
+          <select id="scan-type">
+            <option value="new">Only new mail</option>
+            <option value="month">One month</option>
+            <option value="dates">Between two dates</option>
+          </select>
+          <div id="pick-month" hidden>
+            <label for="month">Month</label>
+            <input type="month" id="month">
+          </div>
+          <div id="pick-dates" class="dates" hidden>
+            <label>From <input type="date" id="from"></label>
+            <label>To <input type="date" id="to"></label>
+          </div>
+        </fieldset>
+        <button id="scan">Scan Gmail</button>
           <p id="status" role="status"></p>
         </section>
 
