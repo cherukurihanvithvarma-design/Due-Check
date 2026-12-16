@@ -110,8 +110,16 @@ These reviews were done on the first version of the project, an assignment track
 | 2. Trace a checklist tick | Listed each step from the React click to MongoDB and back | Compared the server steps with the code. One wording was wrong: `localOnly` checks the requested host name, not who is calling | Used as a map of the request flow; no code change |
 | 3. Review the server | Found stale edits undoing ticks, junk accepted as keywords and no limits on mail data | Reproduced all three on a test database before changing anything | Added a single-item endpoint and a stale-edit check, both still used. The keyword feature was later removed |
 
+## Pre-intimation check
+
+On the Flagged page, type a sentence such as "I will get a mail from Accenture in the next 10 days".
+Mail naming that company (sender, subject, text or link), from the last 30 days up to the date given,
+goes to the top, including no-reply and spam mail that was scanned.
+
 ## Known limitations
 
+- The pre-intimation check reads sentences with plain rules, not a language model. It understands names after from, by or of (or in quotes) and common time phrases, and shows what it understood.
+- A matching name is not proof of the sender: check links in spam before opening them.
 - Companies are recognised from a short built-in list, college addresses and placement words in the subject. Others get no priority until you teach or mark their mail.
 - Whether a scanned mail has been opened in Gmail is checked only when a scan runs, for the last 30 days.
 **Reading mail**

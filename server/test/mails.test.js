@@ -159,6 +159,15 @@ describe('mails API', () => {
     assert.equal(unrelated.body.mail.severity.level, 'low');
   });
 
+  it('puts the mail you said you were expecting on top', async () => {
+    await api.post('/api/watches').send({ sentence: 'I will get a mail from Zentro in the next 10 days' }).expect(201);
+    const res = await api.post('/api/mails/ingest').send({ gmailId: 'w1', from: 'no-reply', text: 'Subject: Registration\nZentro registration is open for you.', receivedAt: new Date().toISOString() });
+
+    assert.equal(res.body.mail.severity.level, 'high');
+    assert.equal(res.body.mail.expected, 'Zentro');
+    await api.post('/api/watches').send({ sentence: 'flag something soon' }).expect(400);
+  });
+
   it('flags recruiting mail from a company never seen before', async () => {
     const bodies = [
       'We are recruiting for trainee roles and found your resume.',

@@ -154,3 +154,7 @@ dialog::backdrop { background: rgb(32 33 36 / 0.5); }
 .between { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: 0.75rem; }
 .between label { display: flex; gap: 0.4rem; align-items: center; }
 .between input { width: auto; }
+.precheck { margin-top: 0.75rem; }
+.precheck .panel { margin-top: 0.5rem; }
+.watch { display: flex; gap: 0.75rem; justify-content: space-between; align-items: center; padding: 0.4rem 0; }
+.watch button { flex: none; }

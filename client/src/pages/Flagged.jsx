@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { listMails } from '../api/mails.js';
 import MailList from '../components/MailList.jsx';
+import PreCheck from '../components/PreCheck.jsx';
 import { ErrorMessage, Loading } from '../components/States.jsx';
 import { useLoad } from '../hooks/useLoad.js';
 import { useTitle } from '../hooks/useTitle.js';
@@ -33,6 +34,8 @@ export default function Flagged() {
     <>
       <h1>{urgent === 0 ? 'All calm for now ☕' : `${urgent} ${urgent === 1 ? 'thing wants' : 'things want'} you 👀`}</h1>
       <p className="muted">Important mail is on top. The rest can wait its turn.</p>
+
+      <PreCheck onChange={reload} />
 
       <div className="between">
         <label>From <input type="date" value={from} max={to || undefined} onChange={choose('from')} /></label>

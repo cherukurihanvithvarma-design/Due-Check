@@ -17,6 +17,11 @@ export function severity(mail, now = new Date(), { related = { count: 0 }, score
   // A meeting you have to join counts as a deadline, if the mail gave no other.
   const deadline = mail.deadline ?? meeting?.at;
   if (done) return { level: 'done', reasons: [] };
+  // Mail you said you were expecting goes to the top, whatever else it looks like.
+  if (mail.expected) {
+    if (deadline && new Date(deadline) < now) return { level: 'missed', reasons: ['The deadline has passed'] };
+    return { level: 'high', reasons: [`You asked me to watch for ${mail.expected}`] };
+  }
   if (important === false) return { level: 'low', reasons: ['You marked this as not important'] };
 
   const opening = `${mail.title} ${text?.slice(0, 400)}`;

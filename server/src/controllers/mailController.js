@@ -1,4 +1,5 @@
 import { Mail } from '../models/Mail.js';
+import { Watch } from '../models/Watch.js';
 import { analyse, loadLearned } from '../services/analyse.js';
 import { findMeeting } from '../services/emailParser.js';
 import { countRelated } from '../services/familiarity.js';
@@ -7,6 +8,7 @@ import { importanceScore } from '../services/importance.js';
 import { isOrganisation } from '../services/organisation.js';
 import { looksLikeMail } from '../services/pastedMail.js';
 import { severity } from '../services/severity.js';
+import { expectedName } from '../services/watch.js';
 import { HttpError } from '../utils/httpError.js';
 import { pick } from '../utils/pick.js';
 
@@ -16,21 +18,23 @@ const RANK = { high: 0, medium: 1, low: 2, missed: 3, done: 4 };
 // Express 5 passes errors from async handlers to the error handler by itself.
 
 /** Adds what is worked out on each read: highlights, related mail and seriousness. */
-function view(mail, { taught, model }) {
+function view(mail, { taught, model }, watches) {
   const related = countRelated(mail, taught);
   const score = importanceScore(model, mail.text, mail.from);
   const meeting = findMeeting(mail.text, mail.receivedAt ?? mail.createdAt);
+  const expected = expectedName(watches, mail);
   return {
     ...mail.toObject(),
+    expected,
     meeting,
     organisation: isOrganisation(mail),
     highlights: findHighlights(mail.text),
     related,
-    severity: severity({ ...mail.toObject(), meeting }, new Date(), { related, score }),
+    severity: severity({ ...mail.toObject(), meeting, expected }, new Date(), { related, score }),
   };
 }
 
-const viewOne = async (mail) => view(mail, await loadLearned());
+const viewOne = async (mail) => view(mail, await loadLearned(), await Watch.find());
 
 /** Reads a pasted mail and returns a draft. Nothing is saved. */
 export async function analyseMail(req, res) {
@@ -46,8 +50,8 @@ export async function listMails(req, res) {
   const query = received
     ? Mail.find({ receivedAt: received }).sort({ receivedAt: -1 }).limit(1000)
     : Mail.find().sort({ createdAt: -1 }).limit(300);
-  const [found, learned] = await Promise.all([query, loadLearned()]);
-  const mails = found.map((mail) => view(mail, learned));
+  const [found, learned, watches] = await Promise.all([query, loadLearned(), Watch.find()]);
+  const mails = found.map((mail) => view(mail, learned, watches));
   // Most serious first; then the one most like what you taught; then the nearest deadline.
   const due = (mail) => new Date(mail.deadline ?? mail.meeting?.at ?? 8.64e15).getTime();
   mails.sort(

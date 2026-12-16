@@ -47,6 +47,7 @@ export default function MailList({ mails, onChange }) {
                   <span className="title">{mail.title}</span>
                   <span className="snippet">{mail.highlights[0] ?? mail.category}</span>
                 </span>
+                {mail.expected && <span className="chip warm">🔔 You expected this</span>}
                 {flag && (
                   <span className={`chip ${flag.tone}`}>
                     <span aria-hidden="true">{flag.emoji}</span> {flag.label}

@@ -75,7 +75,7 @@ function notify(flagged) {
   chrome.notifications.create({
     type: 'basic',
     iconUrl: 'icon.png',
-    title: one ? `Flagged: ${first.from || first.category}` : `${flagged.length} new mails need you`,
+    title: one ? `${first.expected ? 'The mail you expected' : 'Flagged'}: ${first.from || first.category}` : `${flagged.length} new mails need you`,
     message: one ? first.title : flagged.slice(0, 3).map((mail) => `${mail.from}: ${mail.title}`).join('\n'),
   });
 }
