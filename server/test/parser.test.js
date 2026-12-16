@@ -29,6 +29,10 @@ describe('mail parser', () => {
     assert.equal(findLink('See https://example.com/about. Apply here: https://example.com/x?id=1.'), 'https://example.com/x?id=1');
   });
 
+  it('skips a tracking link too long to store', () => {
+    assert.equal(findLink(`Register: https://example.com/${'x'.repeat(1200)}`), '');
+  });
+
   it('keeps things to send and drops headings and marks', () => {
     const text = '1. Requirements\n- Build an API.\n* Code quality: 20 points\nPlease submit the following:\nA short report.';
 

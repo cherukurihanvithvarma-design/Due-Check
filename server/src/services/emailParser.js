@@ -71,7 +71,8 @@ export function findLink(text) {
       // The words since the previous sentence, such as "Apply here:".
       lead: text.slice(Math.max(0, match.index - 60), match.index).split(/[.!?]\s|\n\n/).pop(),
     }))
-    .filter((link) => !/unsubscribe|preferences|privacy/i.test(link.url));
+    // Very long links are tracking redirects and would not fit in the record.
+    .filter((link) => link.url.length <= 1000 && !/unsubscribe|preferences|privacy/i.test(link.url));
   const wanted = links.find((link) => /apply|register|submit|form|test|link|join|assessment/i.test(link.lead));
   return (wanted ?? links[0])?.url ?? '';
 }
