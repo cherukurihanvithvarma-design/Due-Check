@@ -26,6 +26,10 @@ describe('unexpected input gets a 400, never a server error', () => {
     });
   }
 
+  it('refuses requests addressed to another host name', async () => {
+    assert.equal((await api.get('/api/assignments').set('Host', 'evil.example')).status, 403);
+  });
+
   it('mail routes reject bad shapes', async () => {
     assert.equal((await api.post('/api/flagged').send([1, 2])).status, 400);
     assert.equal((await api.post('/api/scan-logs').send({ checked: 'many' })).status, 400);

@@ -37,6 +37,25 @@ describe('email parser', () => {
     assert.deepEqual(items, ['Build a REST API.', 'Add validation.', 'Submit a README.']);
   });
 
+  it('reads plain lines listed under "submit the following:"', () => {
+    const text = `Submission Requirements
+
+Please submit the following:
+
+Environment and setup report.
+
+At least 25 meaningful test cases.
+
+You may submit them as a spreadsheet.
+
+Evaluation`;
+
+    assert.deepEqual(parseEmail(text, received).checklist.map((item) => item.text), [
+      'Environment and setup report.',
+      'At least 25 meaningful test cases.',
+    ]);
+  });
+
   it('reads written dates and rolls over to next year', () => {
     const deadline = (text) => parseEmail(text, received).deadline;
 

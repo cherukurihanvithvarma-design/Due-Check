@@ -3,6 +3,10 @@
 
 const BULLET = /^\s*(?:[-*•●▪◦‣]|\[[ xX]?\])\s+(.+)$/;
 const NUMBERED = /^\s*\d{1,2}[.)]\s+(.+)$/;
+// Some emails list deliverables as plain lines under a sentence such as
+// "Please submit the following:".
+const LIST_INTRO = /(?:following|submit|include|provide|contain|complete)[^.:]{0,60}:\s*$/i;
+const NOT_AN_ITEM = /^(?:you|we|please|important|note|the submission)\b/i;
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july',
   'august', 'september', 'october', 'november', 'december'];
 const MONTH = `(${MONTHS.map((m) => `${m.slice(0, 3)}(?:${m.slice(3)})?`).join('|')})`;
@@ -22,17 +26,30 @@ export function findChecklist(text) {
   const lines = text.split(/\r?\n/).filter((line) => line.trim() !== '');
   const items = [];
 
+  const add = (raw) => {
+    const item = raw.replace(/\*\*/g, '').trim().slice(0, 500);
+    // Lines ending in a percentage are marking criteria, not things to submit.
+    if (item && !/\d\s*%$/.test(item) && !items.includes(item)) items.push(item);
+  };
+  let inPlainList = false;
+
   lines.forEach((line, index) => {
     const bullet = line.match(BULLET);
     const numbered = line.match(NUMBERED);
-    if (!bullet && !numbered) return;
 
-    // A numbered line followed by bullets is a section heading, not a task.
-    if (numbered && BULLET.test(lines[index + 1] ?? '')) return;
-
-    const item = (bullet ?? numbered)[1].replace(/\*\*/g, '').trim().slice(0, 500);
-    // Lines ending in a percentage are marking criteria, not things to submit.
-    if (item && !/\d\s*%$/.test(item) && !items.includes(item)) items.push(item);
+    if (bullet || numbered) {
+      inPlainList = false;
+      // A numbered line followed by bullets is a section heading, not a task.
+      if (numbered && BULLET.test(lines[index + 1] ?? '')) return;
+      add((bullet ?? numbered)[1]);
+    } else if (LIST_INTRO.test(line.trim())) {
+      inPlainList = true;
+    } else if (inPlainList) {
+      // The list ends at the first line that does not read like an entry.
+      const text = line.trim();
+      inPlainList = /[.;]$/.test(text) && text.length <= 150 && !NOT_AN_ITEM.test(text);
+      if (inPlainList) add(text);
+    }
   });
 
   return items.slice(0, 100);

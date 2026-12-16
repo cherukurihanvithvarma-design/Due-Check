@@ -29,7 +29,8 @@ server/test/  API, parser and scoring tests
 client/src/   pages, components, api (all requests), hooks, utils
 extension/    background worker, Gmail access, scoring, popup
 ```
-The server listens on `127.0.0.1` only, because the app has no login.
+The app has no login, so the server listens on `127.0.0.1` only and refuses requests addressed to
+any other host name.
 
 ## Setup
 You need Node.js 22.9 or newer and MongoDB running on your computer.
