@@ -2,6 +2,8 @@
 
 Keep the tracker's server and web app running while you use it.
 
+The popup shows what is due next. If the app is not running it says so.
+
 ## Load it
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. Click **Load unpacked** and choose this `extension` folder.
@@ -18,7 +20,7 @@ The tracker opens with the text ready. Click **Fill the form**, check it and sav
    Gmail address as a test user.
 4. Create an OAuth client of type **Chrome extension** using the extension ID.
 5. Put the client ID in `manifest.json` in place of `YOUR_CLIENT_ID...`, then reload the extension.
-6. Click the extension icon, then **Connect Gmail and scan**.
+6. Click the extension icon, then **Scan Gmail**.
 
 Access is read-only. Only the sender, subject, a preview of up to 200 characters and the matched
 words of flagged emails are stored, in your local MongoDB.

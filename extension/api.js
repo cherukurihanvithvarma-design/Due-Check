@@ -6,6 +6,11 @@ export async function getKeywords() {
   return response.json();
 }
 
+export async function getAssignments() {
+  const response = await send('/assignments');
+  return response.json();
+}
+
 /** Returns true when the email was new. */
 export async function saveFlagged(email) {
   const response = await send('/flagged', email, [409]);
