@@ -32,7 +32,7 @@ function KeywordForm({ initial }) {
   }
 
   return (
-    <form className="card" onSubmit={submit}>
+    <form className="sheet" onSubmit={submit}>
       <h2>What to flag</h2>
       <label className="field">
         Words, separated by commas

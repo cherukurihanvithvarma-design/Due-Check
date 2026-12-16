@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
+import { useTitle } from '../hooks/useTitle.js';
 
 export default function ExtensionInfo() {
+  useTitle('Extension');
   return (
-    <article className="card">
+    <div>
       <h1>Browser extension</h1>
       <p>A Chrome extension that brings assignment emails into this tracker.</p>
 
@@ -27,6 +29,6 @@ export default function ExtensionInfo() {
         follow <code>extension/README.md</code>. Access is read-only, and only the sender, subject and a
         short preview of flagged emails are stored, on this computer.
       </p>
-    </article>
+    </div>
   );
 }

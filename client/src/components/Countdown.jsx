@@ -9,8 +9,8 @@ export default function Countdown({ deadline, status }) {
     return () => clearInterval(timer);
   }, []);
 
-  if (status === 'submitted') return <span className="badge done">Submitted</span>;
+  if (status === 'submitted') return <span className="countdown done">Submitted</span>;
 
   const { label, urgency } = timeLeft(deadline, now);
-  return <span className={`badge ${urgency}`}>{label}</span>;
+  return <span className={`countdown ${urgency}`}>{label}</span>;
 }

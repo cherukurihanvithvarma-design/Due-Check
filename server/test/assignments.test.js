@@ -97,6 +97,14 @@ describe('updating and deleting', () => {
     assert.equal(reopened.body.status, 'in_progress');
   });
 
+  it('moves to in progress when the first item is ticked', async () => {
+    const { _id, checklist } = await create();
+
+    const response = await api.patch(`/api/assignments/${_id}/checklist/${checklist[0]._id}`).send({ done: true });
+
+    assert.equal(response.body.status, 'in_progress');
+  });
+
   it('will not add an open item to a submitted assignment', async () => {
     const { _id } = await create({ checklist: [], status: 'submitted' });
 

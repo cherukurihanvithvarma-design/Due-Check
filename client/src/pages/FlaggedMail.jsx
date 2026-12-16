@@ -4,12 +4,14 @@ import { listFlagged, listScanLogs, removeFlagged } from '../api/mail.js';
 import KeywordEditor from '../components/KeywordEditor.jsx';
 import { Empty, ErrorMessage, Loading } from '../components/States.jsx';
 import { useLoad } from '../hooks/useLoad.js';
+import { useTitle } from '../hooks/useTitle.js';
 import { formatDate } from '../utils/date.js';
 
 export default function FlaggedMail() {
   const emails = useLoad(listFlagged);
   const logs = useLoad(listScanLogs);
   const [actionError, setActionError] = useState(null);
+  useTitle('Flagged mail');
 
   async function remove(id) {
     setActionError(null);
@@ -33,12 +35,12 @@ export default function FlaggedMail() {
         <Empty>Nothing flagged yet. <Link to="/extension">Set up the extension</Link> to scan your mail.</Empty>
       )}
 
-      <ul className="cards">
+      <ul className="mail">
         {emails.data?.map((email) => (
-          <li key={email._id} className="card">
+          <li key={email._id}>
             <div className="heading">
               <h2>{email.subject}</h2>
-              {email.folder === 'spam' && <span className="badge soon">Found in spam</span>}
+              {email.folder === 'spam' && <span className="tag">Found in spam</span>}
             </div>
             <p>{email.sender}</p>
             <p className="muted">Received {formatDate(email.receivedAt)}</p>
@@ -63,7 +65,7 @@ export default function FlaggedMail() {
 
       <KeywordEditor />
 
-      <section className="card">
+      <section className="panel">
         <h2>Scan log</h2>
         {logs.loading && <Loading />}
         <ErrorMessage message={logs.error} onRetry={logs.reload} />

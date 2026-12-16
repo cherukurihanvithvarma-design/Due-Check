@@ -51,6 +51,8 @@ export async function updateChecklistItem(req, res) {
   if (typeof req.body?.done !== 'boolean') throw new HttpError(400, '"done" must be true or false');
 
   item.done = req.body.done;
+  // Ticking something off means work has started.
+  if (item.done && assignment.status === 'todo') assignment.status = 'in_progress';
   // Re-opening an item means the work is no longer finished.
   if (!item.done && assignment.status === 'submitted') assignment.status = 'in_progress';
   res.json(await assignment.save());

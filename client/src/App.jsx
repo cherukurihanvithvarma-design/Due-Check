@@ -8,6 +8,7 @@ import FlaggedMail from './pages/FlaggedMail.jsx';
 export default function App() {
   return (
     <>
+      <a className="skip" href="#content">Skip to content</a>
       <header className="topbar">
         <Link to="/" className="brand">Assignment Tracker</Link>
         <nav>
@@ -16,7 +17,7 @@ export default function App() {
           <NavLink to="/extension">Extension</NavLink>
         </nav>
       </header>
-      <main>
+      <main id="content">
         <Routes>
           <Route path="/" element={<Dashboard />} />
           {/* The key makes "new" and "edit" separate forms, so no values carry over. */}

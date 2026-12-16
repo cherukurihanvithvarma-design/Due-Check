@@ -28,7 +28,7 @@ export default function EmailImport({ initialText = '', initialReceivedAt, onDra
   }
 
   return (
-    <details className="card" open={Boolean(initialText) || undefined}>
+    <details open={Boolean(initialText) || undefined}>
       <summary>Paste the email</summary>
       <label className="field">
         Email text

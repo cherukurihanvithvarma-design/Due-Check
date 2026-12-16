@@ -5,6 +5,7 @@ import ChecklistEditor from '../components/ChecklistEditor.jsx';
 import EmailImport from '../components/EmailImport.jsx';
 import { ErrorMessage, Loading } from '../components/States.jsx';
 import { useLoad } from '../hooks/useLoad.js';
+import { useTitle } from '../hooks/useTitle.js';
 import { toInputValue } from '../utils/date.js';
 
 const BLANK = { company: '', role: '', deadline: '', link: '', notes: '', checklist: [] };
@@ -27,6 +28,7 @@ function Fields({ id, initial }) {
   const [errors, setErrors] = useState({});
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
+  useTitle(id ? 'Edit assignment' : 'New assignment');
 
   // Email text can arrive from the flagged mail page or from the extension (after the #).
   const sharedText =
@@ -88,7 +90,7 @@ function Fields({ id, initial }) {
       <h1>{id ? 'Edit assignment' : 'New assignment'}</h1>
       {!id && <EmailImport initialText={sharedText} initialReceivedAt={location.state?.receivedAt} onDraft={applyDraft} />}
 
-      <form className="card" onSubmit={submit}>
+      <form className="sheet" onSubmit={submit}>
         {input('company', 'Company', { required: true, maxLength: 100 })}
         {input('role', 'Role', { required: true, maxLength: 100 })}
         {input('deadline', 'Deadline', { type: 'datetime-local', required: true })}
