@@ -1,17 +1,18 @@
-# Assignment Tracker
+# Due Diary
 
-Students applying for jobs receive take-home assignments with short deadlines and long lists of
-things to submit, often by email and sometimes in spam. This app turns such an email into a
-checklist with a countdown, and will not let you mark the work as submitted while items are open.
+A final-year student gets placement drives, shortlists, assessments, fee notices and event mail all
+in one inbox, and the ones with deadlines are easy to miss. Paste a mail into Due Diary and it picks
+out the deadline and link, works out what kind of mail it is and how serious it is, and learns from
+the mail you keep.
 
 ## Features
-- Paste an assignment email to get a draft: company, role, deadline, link and checklist.
-- Dashboard sorted by deadline, with countdown, progress, search and status filter.
-- "Submitted" is blocked until every checklist item is done.
-- Add, edit and delete assignments, with validation and clear error messages.
-- Chrome extension: send selected email text to the tracker.
-- Flagged mail page: emails matching your pinned words or senders, including spam
-  (needs the Gmail setup in [extension/README.md](extension/README.md)).
+- Paste a mail to get its title, sender, deadline, link and things to do, all correctable.
+- Ranked list: act now, coming up, no rush, missed and done, with the reason for each flag.
+- Learns as you go: correct the kind of a mail, or type a new kind, and the next paste uses it.
+- Tells you when you have kept the same mail, or one like it, before.
+- Checklist per mail, mark as done, delete.
+- Chrome extension: send selected mail text to the app and see the nearest deadline. Gmail scanning
+  needs the setup in [extension/README.md](extension/README.md).
 
 ## Technologies
 MongoDB, Express 5, React 19, Node.js 22, Mongoose, React Router, Vite, plain CSS.
@@ -24,13 +25,21 @@ Chrome extension ──┐
 React app ─────────┘
 ```
 ```
-server/src/   routes → controllers → models, with services (rules, email parser) and middleware
-server/test/  API, parser and scoring tests
+server/src/   routes → controller → model, with services (parser, classifier, severity) and middleware
+server/test/  API, parser, countdown and popup tests
 client/src/   pages, components, api (all requests), hooks, utils
-extension/    background worker, Gmail access, scoring, popup
+extension/    background worker, Gmail access, popup
 ```
 The app has no login, so the server listens on `127.0.0.1` only and refuses requests addressed to
 any other host name.
+
+## How it reads a mail
+1. **Facts** come from text rules (`emailParser.js`).
+2. **Kind** comes from a naive Bayes classifier written from scratch (`classifier.js`). It starts with
+   a few example sentences per kind and counts your kept mail three times as heavily. A close match to
+   a mail you already kept wins over the word statistics.
+3. **Seriousness** adds up the kind, how near the deadline is and wording such as "mandatory"
+   (`severity.js`). It is recalculated every time you look, as the deadline gets closer.
 
 ## Setup
 You need Node.js 22.9 or newer and MongoDB running on your computer.
@@ -54,7 +63,7 @@ In a second terminal:
 cd client
 npm run dev
 ```
-Open http://localhost:5173. To use the extension, follow [extension/README.md](extension/README.md).
+Open http://localhost:5173.
 
 ## Test
 ```bash
@@ -66,53 +75,52 @@ The tests use a separate database, `assignment_tracker_test`, and need MongoDB r
 ## API
 | Method and path | Purpose |
 |---|---|
-| `GET /api/assignments?status=&search=` | List, sorted by deadline |
-| `POST /api/assignments` | Create |
-| `GET`, `PATCH`, `DELETE /api/assignments/:id` | Read, update, delete |
-| `POST /api/assignments/:id/checklist` | Add one item |
-| `PATCH /api/assignments/:id/checklist/:itemId` | Tick or untick an item |
-| `POST /api/assignments/parse` | Draft from email text; saves nothing |
-| `GET`, `POST /api/flagged`, `DELETE /api/flagged/:id` | Flagged emails |
-| `GET`, `POST /api/scan-logs` | Scan history |
-| `GET`, `PUT /api/keywords` | Pinned words and senders |
+| `POST /api/mails/analyse` | Read a mail; saves nothing |
+| `GET`, `POST /api/mails` | Ranked list, keep a mail |
+| `GET`, `PATCH`, `DELETE /api/mails/:id` | Read, update, delete |
+| `POST /api/mails/:id/checklist` | Add one item |
+| `PATCH /api/mails/:id/checklist/:itemId` | Tick or untick an item |
+| `POST /api/mails/ingest` | Gmail scan: keep a message only if it matters |
+| `GET /api/mails/insights` | What has been learned, by kind and sender |
 
 Errors have one shape: `{ "error": { "message": "...", "details": {} } }`, with status
 400 (invalid input), 404 (not found), 409 (conflict) or 500.
 
 ## Screenshots
-| Dashboard | Assignment |
-|---|---|
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Assignment](docs/screenshots/assignment.png) |
+The data shown is made up.
 
-| Paste an email | Flagged mail |
+| Ranked list | Reading a pasted mail |
 |---|---|
-| ![Paste an email](docs/screenshots/new-from-email.png) | ![Flagged mail](docs/screenshots/flagged-mail.png) |
+| ![Ranked list](docs/screenshots/home.png) | ![Reading a mail](docs/screenshots/paste.png) |
 
 ## AI development experience (Code0)
+These reviews were done on the first version of the project, an assignment tracker
+(tag `v1-assignments`). The parser and the checklist and stale-edit checks carried over.
+
 | Task | What Code0 did | What was verified | Outcome |
 |---|---|---|---|
-| 1. Review the email parser | Explained it and gave example emails it would get wrong | Ran each example through the parser; all behaved as Code0 said, for example a "confirm within 2 days" sentence overrode the real due date | Fixed reply dates, numeric dates, stated times, marks in points and team names, with new tests. Other role wordings are still not read |
+| 1. Review the email parser | Explained it and gave example emails it would get wrong | Ran each example through the parser; all behaved as Code0 said, for example a "confirm within 2 days" sentence overrode the real due date | Fixed reply dates, numeric dates, stated times and marks in points, with new tests |
 | 2. Trace a checklist tick | Listed each step from the React click to MongoDB and back | Compared the server steps with the code. One wording was wrong: `localOnly` checks the requested host name, not who is calling | Used as a map of the request flow; no code change |
-| 3. Review the server | Found stale edits undoing ticks, junk accepted as keywords and no limits on mail data | Reproduced all three on the test database before changing anything | Added a single-item endpoint, a stale-edit check and input limits, with tests |
+| 3. Review the server | Found stale edits undoing ticks, junk accepted as keywords and no limits on mail data | Reproduced all three on a test database before changing anything | Added a single-item endpoint and a stale-edit check, both still used. The keyword feature was later removed |
 
 ## Known limitations
 
-**Reading emails**
-- The parser uses fixed text rules for English emails, so always check the draft before saving.
-- Company and role are found only in wording like "for the Developer position at Acme".
-- Time zones such as "IST" are ignored; times are read in your computer's time zone. A date with no
+**Reading mail**
+- Facts are found with fixed rules for English mail, so check them before keeping a mail.
+- The classifier starts from a few examples and is often unsure until you have kept some mail. It
+  judges words, not meaning.
+- Numeric dates are read day first (05/12 is 5 December). Time zones are ignored, and a date with no
   time means 11:59 PM.
-- Dates like 03/04/2027 are skipped because the day and month cannot be told apart.
-- If an email has several dates or links, the parser may pick the wrong one.
+- With several dates or links in a mail, the wrong one may be picked. The sender is often missing
+  when the pasted text has no "From" line.
 
 **Extension and Gmail**
 - Gmail scanning needs your own Google OAuth client ID and has not been tested with a real account.
-- Each scan looks at up to 100 messages from the last 7 days, using only the sender, subject and
-  short preview. Words that appear only in the body are missed.
-- Automatic scans start after the first manual scan and run only while Chrome is open.
+- A scan reads only the sender, subject and short preview of up to 100 messages from the last 7 days.
+- Automatic scans start after the first manual one and run only while Chrome is open.
 - The extension expects the app on its default ports, 4000 and 5173.
 
 **The app**
-- It is built for one person on one computer: there is no login and it is not hosted.
-- There is no paging; the flagged mail page shows the newest 200 emails.
-- The automated tests cover the API, parser, scoring and countdown, not the screens.
+- Built for one person on one computer: no login, not hosted.
+- The list holds up to 300 mails, with no paging or search.
+- The automated tests cover the API, parser, countdown and popup summary, not the screens.

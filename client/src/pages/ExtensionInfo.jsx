@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { useTitle } from '../hooks/useTitle.js';
 
 export default function ExtensionInfo() {
@@ -6,14 +5,13 @@ export default function ExtensionInfo() {
   return (
     <div>
       <h1>Browser extension</h1>
-      <p>A Chrome extension that brings assignment emails into this tracker.</p>
+      <p>A Chrome extension that brings your mail into Due Diary.</p>
 
       <h2>What it does</h2>
       <ul>
-        <li>Select text on any page, right-click and choose “Add to Assignment Tracker”.</li>
-        <li>Scans recent Gmail, including spam, for your pinned words and senders.</li>
-        <li>Shows a browser notification when something new is flagged.</li>
-        <li>Opens the <Link to="/flagged">flagged mail page</Link> from its popup.</li>
+        <li>Select a mail’s text, right-click and choose “Send to Due Diary”.</li>
+        <li>Shows your nearest deadline when you click its icon.</li>
+        <li>After a one-time Google setup, scans recent Gmail and keeps only the mail that matters.</li>
       </ul>
 
       <h2>Install</h2>
@@ -25,9 +23,9 @@ export default function ExtensionInfo() {
 
       <h2>Gmail scanning</h2>
       <p>
-        Selecting text works straight away. Scanning Gmail also needs your own Google OAuth client ID:
-        follow <code>extension/README.md</code>. Access is read-only, and only the sender, subject and a
-        short preview of flagged emails are stored, on this computer.
+        Sending selected text works straight away. Scanning Gmail also needs your own Google OAuth client ID:
+        follow <code>extension/README.md</code>. Access is read-only, and only the sender, subject and short
+        preview of mail worth keeping are stored, on this computer.
       </p>
     </div>
   );

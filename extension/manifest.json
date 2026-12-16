@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Assignment Tracker",
+  "name": "Due Diary",
   "version": "1.0.0",
-  "description": "Send assignment emails to your tracker and flag the important ones.",
+  "description": "Send mail to your diary and see what is due next.",
   "icons": { "128": "icon.png" },
   "action": { "default_popup": "popup.html", "default_icon": "icon.png" },
   "background": { "service_worker": "background.js", "type": "module" },

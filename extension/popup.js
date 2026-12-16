@@ -1,4 +1,4 @@
-import { getAssignments } from './api.js';
+import { getMails } from './api.js';
 import { describeNext } from './next.js';
 
 const APP = 'http://localhost:5173';
@@ -9,10 +9,10 @@ const gmailReady = !chrome.runtime.getManifest().oauth2.client_id.startsWith('YO
 
 /** Show the next deadline, or how to start the app if it is not running. */
 async function refresh() {
-  let assignments;
+  let mails;
   try {
     // Both halves must be up. "no-cors" is enough to know the web app answers.
-    [assignments] = await Promise.all([getAssignments(), fetch(APP, { mode: 'no-cors' })]);
+    [mails] = await Promise.all([getMails(), fetch(APP, { mode: 'no-cors' })]);
   } catch {
     $('offline').hidden = false;
     $('online').hidden = true;
@@ -21,7 +21,7 @@ async function refresh() {
   $('offline').hidden = true;
   $('online').hidden = false;
 
-  const next = describeNext(assignments);
+  const next = describeNext(mails);
   $('countdown').textContent = next.countdown;
   $('countdown').className = `countdown ${next.urgency}`;
   $('company').textContent = next.title;
@@ -39,7 +39,7 @@ async function scan() {
   try {
     const { result, error } = await chrome.runtime.sendMessage({ type: 'scan' });
     if (error) showStatus(error, true);
-    else showStatus(`${result.checked} new emails checked, ${result.flagged} flagged.`);
+    else showStatus(`${result.checked} new emails checked, ${result.kept} kept.`);
   } catch (failure) {
     showStatus(failure.message, true);
   }
@@ -54,5 +54,4 @@ if (!gmailReady) {
 $('scan').addEventListener('click', scan);
 $('retry').addEventListener('click', refresh);
 $('app').addEventListener('click', () => chrome.tabs.create({ url: APP }));
-$('flagged').addEventListener('click', () => chrome.tabs.create({ url: `${APP}/flagged` }));
 refresh();

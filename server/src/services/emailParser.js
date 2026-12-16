@@ -1,36 +1,79 @@
-// Turns the text of an assignment email into a draft. Plain text rules, no AI,
-// so the result is always a suggestion that the user reviews before saving.
+// Pulls the facts out of a mail: title, sender, deadline, link and things to send.
+// Plain text rules, so the result is always a suggestion that you check before saving.
 
 const BULLET = /^\s*(?:[-*•●▪◦‣]|\[[ xX]?\])\s+(.+)$/;
 const NUMBERED = /^\s*\d{1,2}[.)]\s+(.+)$/;
-// Some emails list deliverables as plain lines under a sentence such as
-// "Please submit the following:".
+// Some mails list things as plain lines under "Please submit the following:".
 const LIST_INTRO = /(?:following|submit|include|provide|contain|complete)[^.:]{0,60}:\s*$/i;
 const NOT_AN_ITEM = /^(?:you|we|please|important|note|the submission)\b/i;
+const MARKS = /\d\s*(?:%|points?|marks?)$/i;
+
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july',
   'august', 'september', 'october', 'november', 'december'];
 const MONTH = `(?:${MONTHS.map((m) => `${m.slice(0, 3)}(?:${m.slice(3)})?`).join('|')})`;
-const MARKS = /\d\s*(?:%|points?|marks?)$/i;
 const ORDINAL = '(?:st|nd|rd|th)?';
-const DATE_AFTER_CUE = new RegExp(
-  String.raw`(?:by|before|deadline|due)\b[^\n\d]{0,30}?\n?\s*(?:` +
-    String.raw`(?<day>\d{1,2})${ORDINAL}\s+(?<month>${MONTH})\b,?(?:\s*(?<year>\d{4}))?` +
-    String.raw`|(?<month2>${MONTH})\s+(?<day2>\d{1,2})${ORDINAL}\b,?(?:\s*(?<year2>\d{4}))?` +
-    String.raw`|(?<iso>\d{4}-\d{2}-\d{2})` +
-    String.raw`|(?<first>\d{1,2})/(?<second>\d{1,2})/(?<year3>\d{4}))`,
-  'i',
-);
+
+const DATE =
+  String.raw`(?:(?<day>\d{1,2})${ORDINAL}[\s-]+(?<month>${MONTH})\b[,-]?(?:\s*(?<year>\d{4}))?` +
+  String.raw`|(?<month2>${MONTH})\s+(?<day2>\d{1,2})${ORDINAL}\b,?(?:\s*(?<year2>\d{4}))?` +
+  String.raw`|(?<iso>\d{4}-\d{2}-\d{2})` +
+  String.raw`|(?<first>\d{1,2})[/.-](?<second>\d{1,2})[/.-](?<year3>\d{4}))`;
+const afterCue = (cue) => new RegExp(String.raw`\b(?:${cue})\b[^\n\d]{0,30}?\n?\s*${DATE}`, 'i');
+
+// Tried in order: words that clearly announce a deadline beat looser ones.
+const DATE_PATTERNS = [
+  afterCue('deadline|last date|due|on or before|latest by'),
+  afterCue('by|before|till|until|scheduled on|scheduled for|held on|exam on|test on|interview on'),
+];
 const ABOUT_REPLYING = /\b(?:reply|respond|rsvp|confirm (?:you|your|receipt|participation|attendance))/i;
 
 export function parseEmail(text, receivedAt = new Date()) {
-  const { company, role } = findRole(text);
   return {
-    company,
-    role,
+    title: findTitle(text),
+    from: findSender(text),
     deadline: findDeadline(text, receivedAt),
-    link: text.match(/https?:\/\/[^\s<>()"]+/)?.[0].replace(/[.,;]+$/, '') ?? '',
+    link: findLink(text),
     checklist: findChecklist(text).map((item) => ({ text: item, done: false })),
   };
+}
+
+/** The subject line if pasted, otherwise the first line that is not a greeting. */
+export function findTitle(text) {
+  const subject = text.match(/^\s*subject\s*:\s*(.+)$/im)?.[1];
+  const skipped = /^(?:dear|hi|hello|good (?:morning|afternoon|evening)|greetings|from:|to:|date:)\b/i;
+  const firstLine = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find((line) => line.length > 3 && !skipped.test(line));
+  return (subject ?? firstLine ?? 'Untitled mail').trim().slice(0, 120);
+}
+
+export function findSender(text) {
+  const patterns = [
+    /^\s*from\s*:\s*"?([^"<\n]{2,80}?)"?\s*(?:<[^>\n]*>)?\s*$/im, // From: line
+    /^\s*"?([^"<\n]{2,80}?)"?\s*<[^@\s>]+@[^>\s]+>/m, // Name <address>
+    /\b(?:at|with|from|join) ([A-Z][\w&'-]*(?: [A-Z][\w&'-]*){0,3})(?=[\s.,!]|$)/,
+    /^\s*([A-Z][\w&' -]{2,60}?) is (?:hiring|recruiting)\b/m,
+    /(?:regards|thanks|sincerely),?\s*\n+\s*(.{2,60})$/im,
+  ];
+  for (const pattern of patterns) {
+    const found = text.match(pattern)?.[1].trim();
+    if (found) return found.slice(0, 200);
+  }
+  return '';
+}
+
+/** Prefers the link you are meant to act on over footers. */
+export function findLink(text) {
+  const links = [...text.matchAll(/https?:\/\/[^\s<>()"']+/g)]
+    .map((match) => ({
+      url: match[0].replace(/[.,;:]+$/, ''),
+      // The words since the previous sentence, such as "Apply here:".
+      lead: text.slice(Math.max(0, match.index - 60), match.index).split(/[.!?]\s|\n\n/).pop(),
+    }))
+    .filter((link) => !/unsubscribe|preferences|privacy/i.test(link.url));
+  const wanted = links.find((link) => /apply|register|submit|form|test|link|join|assessment/i.test(link.lead));
+  return (wanted ?? links[0])?.url ?? '';
 }
 
 export function findChecklist(text) {
@@ -39,7 +82,7 @@ export function findChecklist(text) {
 
   const add = (raw) => {
     const item = raw.replace(/\*\*/g, '').trim().slice(0, 500);
-    // Lines ending in a score are marking criteria, not things to submit.
+    // Lines ending in a score are marking criteria, not things to send.
     if (item && !MARKS.test(item) && !items.includes(item)) items.push(item);
   };
   let inPlainList = false;
@@ -57,9 +100,9 @@ export function findChecklist(text) {
       inPlainList = true;
     } else if (inPlainList) {
       // The list ends at the first line that does not read like an entry.
-      const text = line.trim();
-      inPlainList = /[.;]$/.test(text) && text.length <= 150 && !NOT_AN_ITEM.test(text);
-      if (inPlainList) add(text);
+      const entry = line.trim();
+      inPlainList = /[.;]$/.test(entry) && entry.length <= 150 && !NOT_AN_ITEM.test(entry);
+      if (inPlainList) add(entry);
     }
   });
 
@@ -74,8 +117,11 @@ export function findDeadline(text, receivedAt) {
     .join('\n');
 
   // A written date is more exact than "within N hours", so it is tried first.
-  const written = findWrittenDate(relevant, receivedAt);
-  if (written) return written;
+  for (const pattern of DATE_PATTERNS) {
+    const match = relevant.match(pattern);
+    const date = match && readDate(relevant, match, receivedAt);
+    if (date) return date;
+  }
 
   const within = relevant.match(/within\s+(\d{1,3})\s*(hour|day)s?/i);
   if (!within) return null;
@@ -83,36 +129,32 @@ export function findDeadline(text, receivedAt) {
   return new Date(receivedAt.getTime() + hours * 3_600_000).toISOString();
 }
 
-function findWrittenDate(text, receivedAt) {
-  // Only trust a date that follows a word such as "by" or "deadline".
-  const match = text.match(DATE_AFTER_CUE);
-  if (!match) return null;
-
-  const { day, month, day2, month2, year, year2, iso, first, second, year3 } = match.groups;
-  if (iso) {
-    const [y, m, d] = iso.split('-').map(Number);
-    return toDeadline(y, m - 1, d, text, match, receivedAt);
-  }
-  if (first) {
-    // 03/04 could mean either order, so only accept numbers that can be read one way.
-    if (first <= 12 && second <= 12 && first !== second) return null;
-    const [d, m] = Number(second) > 12 ? [second, first] : [first, second];
-    return toDeadline(Number(year3), m - 1, Number(d), text, match, receivedAt);
-  }
-  const name = (month ?? month2).toLowerCase();
-  const monthIndex = MONTHS.findIndex((candidate) => candidate.startsWith(name));
-  return toDeadline(Number(year ?? year2) || null, monthIndex, Number(day ?? day2), text, match, receivedAt);
-}
-
 /** Without a stated time, a date means the end of that day. */
-function toDeadline(year, month, day, text, match, receivedAt) {
-  const after = text.slice(match.index + match[0].length);
-  const { hours, minutes } = findTime(after);
-  const date = new Date(year ?? receivedAt.getFullYear(), month, day, hours, minutes);
-  if (date.getDate() !== day || date.getMonth() !== month) return null; // e.g. 31 February
+function readDate(text, match, receivedAt) {
+  const { day, month, day2, month2, year, year2, iso, first, second, year3 } = match.groups;
+  let y = Number(year ?? year2) || null;
+  let m;
+  let d;
+  if (iso) {
+    [y, m, d] = iso.split('-').map(Number);
+    m -= 1;
+  } else if (first) {
+    // Day comes first, as written in India, unless only the other order is possible.
+    [d, m] = Number(second) > 12 ? [Number(second), Number(first)] : [Number(first), Number(second)];
+    m -= 1;
+    y = Number(year3);
+  } else {
+    const name = (month ?? month2).toLowerCase();
+    m = MONTHS.findIndex((candidate) => candidate.startsWith(name));
+    d = Number(day ?? day2);
+  }
+
+  const { hours, minutes } = findTime(text.slice(match.index + match[0].length));
+  const date = new Date(y ?? receivedAt.getFullYear(), m, d, hours, minutes);
+  if (date.getDate() !== d || date.getMonth() !== m) return null; // e.g. 31 February
 
   // "by 3 January" written in December means next year.
-  if (!year && date < receivedAt) date.setFullYear(date.getFullYear() + 1);
+  if (!y && date < receivedAt) date.setFullYear(date.getFullYear() + 1);
   return date.toISOString();
 }
 
@@ -124,14 +166,4 @@ function findTime(after) {
   let hours = Number(time[1]);
   if (time[3]) hours = (hours % 12) + (time[3].toLowerCase().startsWith('p') ? 12 : 0);
   return { hours, minutes: Number(time[2] ?? 0) };
-}
-export function findRole(text) {
-  const match = text.match(
-    /(?:for|in|to) the (?:position of |role of )?([A-Z][\w /&-]{2,80}?) (?:position|role)?\s*at ([A-Z][\w&' -]{1,60}?)(?=[.,!\n]| as | and |$)/,
-  );
-  if (!match) return { company: '', role: '' };
-
-  const role = match[1].replace(/ (?:position|role)$/i, '').trim();
-  // "to the Hiring Team at Acme" names people, not a job.
-  return { company: match[2].trim(), role: /\bteam$/i.test(role) ? '' : role };
 }

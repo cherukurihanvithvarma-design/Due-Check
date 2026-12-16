@@ -3,24 +3,23 @@ import { describe, it } from 'node:test';
 import { describeNext } from '../../extension/next.js';
 
 const now = Date.parse('2026-12-16T10:00:00Z');
-const assignment = (hours, status = 'todo') => ({
-  company: 'Example Labs',
-  role: 'Developer Intern',
-  deadline: new Date(now + hours * 3_600_000).toISOString(),
-  status,
-  checklist: [{ done: false }, { done: true }],
+const mail = (hours, done = false) => ({
+  title: 'Placement drive',
+  from: 'Example Labs',
+  deadline: hours === null ? null : new Date(now + hours * 3_600_000).toISOString(),
+  done,
 });
 
 describe('popup summary', () => {
-  it('describes the first unfinished assignment', () => {
-    const next = describeNext([assignment(-5, 'submitted'), assignment(5)], now);
+  it('shows the nearest deadline still ahead', () => {
+    const next = describeNext([mail(-5), mail(30, true), mail(null), mail(50), mail(5)], now);
 
     assert.equal(next.countdown, '5h 0m left');
     assert.equal(next.urgency, 'soon');
-    assert.equal(next.detail, 'Developer Intern, 1 item still open');
+    assert.equal(next.title, 'Placement drive');
   });
 
   it('says so when nothing is due', () => {
-    assert.equal(describeNext([assignment(5, 'submitted')], now).title, 'Nothing due');
+    assert.equal(describeNext([mail(5, true)], now).title, 'Nothing due');
   });
 });

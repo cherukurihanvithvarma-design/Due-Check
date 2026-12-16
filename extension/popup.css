@@ -1,26 +1,26 @@
-/* Same colours and number face as the web app. */
+/* Same warm colours as the web app. */
 :root {
   color-scheme: light dark;
-  --ink: light-dark(#1b1f2a, #e8ebea);
-  --muted: light-dark(#59616b, #a3adb3);
-  --paper: light-dark(#f4f6f5, #14171c);
-  --surface: light-dark(#ffffff, #1c2027);
-  --line: light-dark(#d5dcd9, #333a44);
-  --pine: light-dark(#0f5c4e, #6fceb7);
-  --on-pine: light-dark(#ffffff, #0d221d);
-  --amber: light-dark(#8f4a00, #f0b35a);
-  --alarm: light-dark(#b3261e, #ff8a80);
-  --display: Bahnschrift, 'DIN Alternate', 'Arial Narrow', system-ui, sans-serif;
+  --ink: light-dark(#3d2127, #f8e9dc);
+  --muted: light-dark(#7a5a58, #cbaa9c);
+  --paper: light-dark(#fce8d8, #2a1a19);
+  --surface: light-dark(#fff9f3, #3a2624);
+  --line: light-dark(#ecc9b0, #58403a);
+  --berry: light-dark(#9c2f4a, #ff9fb0);
+  --on-berry: light-dark(#fff9f3, #3d0f1b);
+  --amber: light-dark(#a35d00, #ffc164);
+  --alarm: light-dark(#b8321f, #ff8d74);
+  --display: Candara, 'Segoe UI', system-ui, sans-serif;
 }
 
 body {
   width: 300px;
   margin: 0;
-  font: 13px/1.45 'Segoe UI', system-ui, sans-serif;
+  font: 14px/1.45 Candara, 'Segoe UI', system-ui, sans-serif;
   color: var(--ink);
   background: var(--paper);
 }
-header { font-family: var(--display); font-size: 15px; padding: 9px 14px; border-bottom: 3px solid var(--ink); }
+header { font-family: var(--display); font-size: 15px; padding: 9px 14px; border-bottom: 3px solid var(--berry); }
 main { padding: 12px 14px 14px; }
 h1 { font-family: var(--display); font-size: 16px; line-height: 1.2; margin: 0; }
 p { margin: 3px 0; }
@@ -29,7 +29,7 @@ code { font-family: Consolas, monospace; background: var(--surface); padding: 0 
 
 #next {
   background: var(--surface);
-  border-left: 5px solid var(--pine);
+  border-left: 5px solid var(--berry);
   padding: 10px 12px;
   margin-bottom: 10px;
   overflow-wrap: anywhere;
@@ -47,13 +47,13 @@ button {
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 10px;
   cursor: pointer;
 }
-button:hover:not(:disabled) { border-color: var(--pine); }
+button:hover:not(:disabled) { border-color: var(--berry); }
 button:disabled { opacity: 0.5; cursor: default; }
-button:focus-visible { outline: 3px solid var(--pine); outline-offset: 1px; }
-.primary { background: var(--pine); border-color: var(--pine); color: var(--on-pine); }
+button:focus-visible { outline: 3px solid var(--berry); outline-offset: 1px; }
+.primary { background: var(--berry); border-color: var(--berry); color: var(--on-berry); }
 
 .gmail { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 6px; }
 #status, .tip { color: var(--muted); font-size: 12px; }

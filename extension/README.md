@@ -1,6 +1,6 @@
-# Assignment Tracker extension
+# Due Diary extension
 
-Keep the tracker's server and web app running while you use it.
+Keep the app's server and web app running while you use it.
 
 The popup shows what is due next. If the app is not running it says so.
 
@@ -9,8 +9,8 @@ The popup shows what is due next. If the app is not running it says so.
 2. Click **Load unpacked** and choose this `extension` folder.
 
 ## Add selected text (no setup needed)
-Select the text of an assignment email, right-click and choose **Add to Assignment Tracker**.
-The tracker opens with the text ready. Click **Fill the form**, check it and save.
+Select the text of an assignment email, right-click and choose **Send to Due Diary**.
+The app opens with the mail already read. Check it and click **Keep it**.
 
 ## Gmail scanning (needs a Google setup)
 1. Copy the extension's ID from `chrome://extensions`.
@@ -22,7 +22,7 @@ The tracker opens with the text ready. Click **Fill the form**, check it and sav
 5. Put the client ID in `manifest.json` in place of `YOUR_CLIENT_ID...`, then reload the extension.
 6. Click the extension icon, then **Scan Gmail**.
 
-Access is read-only. Only the sender, subject, a preview of up to 200 characters and the matched
-words of flagged emails are stored, in your local MongoDB.
+Access is read-only. Only the sender, subject and short preview of mail worth keeping are stored, in
+your local MongoDB.
 
 Do not commit your own client ID to a public repository.

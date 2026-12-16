@@ -1,24 +1,24 @@
 import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { addItem, deleteAssignment, getAssignment, setItemDone, updateAssignment } from '../api/assignments.js';
+import { addItem, deleteMail, getMail, setItemDone, updateMail } from '../api/mails.js';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
-import Countdown from '../components/Countdown.jsx';
-import Pace from '../components/Pace.jsx';
+import MailFields from '../components/MailFields.jsx';
 import { ErrorMessage, Loading } from '../components/States.jsx';
+import Verdict from '../components/Verdict.jsx';
 import { useLoad } from '../hooks/useLoad.js';
 import { useTitle } from '../hooks/useTitle.js';
-import { formatDate } from '../utils/date.js';
 
-export default function AssignmentDetail() {
+export default function MailDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const load = useCallback(() => getAssignment(id), [id]);
-  const { data: assignment, error, loading, reload, setData } = useLoad(load);
+  const load = useCallback(() => getMail(id), [id]);
+  const { data: mail, error, loading, reload, setData } = useLoad(load);
+  const [edits, setEdits] = useState(null); // unsaved changes to the fields
   const [actionError, setActionError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [newItem, setNewItem] = useState('');
-  useTitle(assignment?.company);
+  useTitle(mail?.title);
 
   if (loading) return <Loading />;
   if (error) return <ErrorMessage message={error} onRetry={reload} />;
@@ -39,46 +39,44 @@ export default function AssignmentDetail() {
     }
   }
 
+  async function saveEdits(event) {
+    event.preventDefault();
+    const { title, from, category, deadline, link, updatedAt } = edits;
+    if (await run(() => updateMail(id, { title, from, category, deadline, link, updatedAt }))) setEdits(null);
+  }
+
   async function submitItem(event) {
     event.preventDefault();
     const text = newItem.trim();
-    if (!text) return;
-    if (await run(() => addItem(id, text))) setNewItem('');
+    if (text && (await run(() => addItem(id, text)))) setNewItem('');
   }
 
   function remove() {
     setConfirming(false);
     run(async () => {
-      await deleteAssignment(id);
+      await deleteMail(id);
       navigate('/');
     });
   }
 
-  const open = assignment.checklist.filter((item) => !item.done).length;
-  const submitted = assignment.status === 'submitted';
-
   return (
     <article>
-      <p><Link to="/">All assignments</Link></p>
-      <Countdown deadline={assignment.deadline} status={assignment.status} />
-      <h1>{assignment.company}</h1>
-      <p>{assignment.role}, due {formatDate(assignment.deadline)}</p>
-      {assignment.link && (
-        <p><a href={assignment.link} target="_blank" rel="noreferrer">{assignment.link}</a></p>
-      )}
-      {assignment.notes && <p className="notes">{assignment.notes}</p>}
-      <Pace assignment={assignment} />
+      <p><Link to="/">Back to all mail</Link></p>
+      <h1>{mail.title}</h1>
+      <Verdict key={mail.updatedAt} deadline={mail.deadline} severity={mail.severity} />
+      {mail.link && <p><a className="button primary" href={mail.link} target="_blank" rel="noreferrer">Open the link</a></p>}
+      <ErrorMessage message={actionError} />
 
       <section className="panel">
-        <h2>What to submit</h2>
+        <h2>To send or do</h2>
         <ul className="checklist">
-          {assignment.checklist.map((item) => (
+          {mail.checklist.map((item) => (
             <li key={item._id}>
               <label>
                 <input
                   type="checkbox"
                   checked={item.done}
-                  disabled={busy}
+                  disabled={busy || edits !== null}
                   onChange={(event) => run(() => setItemDone(id, item._id, event.target.checked))}
                 />
                 <span className={item.done ? 'struck' : ''}>{item.text}</span>
@@ -88,39 +86,43 @@ export default function AssignmentDetail() {
         </ul>
         <form className="add-item" onSubmit={submitItem}>
           <input
-            aria-label="New checklist item"
-            placeholder="Add something you have to send"
+            aria-label="Add a step"
+            placeholder="Add a step"
             maxLength={500}
             value={newItem}
             onChange={(event) => setNewItem(event.target.value)}
           />
-          <button type="submit" disabled={busy || !newItem.trim()}>Add</button>
+          <button type="submit" disabled={busy || edits !== null || !newItem.trim()}>Add</button>
         </form>
       </section>
 
-      <ErrorMessage message={actionError} />
+      <form className="panel" onSubmit={saveEdits}>
+        <h2>Details</h2>
+        <MailFields mail={edits ?? mail} onChange={setEdits} />
+        {edits && (
+          <div className="actions">
+            <button type="submit" className="primary" disabled={busy}>Save changes</button>
+            <button type="button" onClick={() => setEdits(null)}>Undo</button>
+          </div>
+        )}
+      </form>
+
+      <details>
+        <summary>The original mail</summary>
+        <p className="original">{mail.text}</p>
+      </details>
 
       <div className="actions">
-        {submitted ? (
-          <button type="button" disabled={busy} onClick={() => run(() => updateAssignment(id, { status: 'in_progress' }))}>
-            Reopen
-          </button>
-        ) : (
-          <button type="button" className="primary" disabled={busy || open > 0} onClick={() => run(() => updateAssignment(id, { status: 'submitted' }))}>
-            Mark as submitted
-          </button>
-        )}
-        <Link to={`/assignments/${id}/edit`} className="button">Edit</Link>
+        <button type="button" className="primary" disabled={busy || edits !== null} onClick={() => run(() => updateMail(id, { done: !mail.done }))}>
+          {mail.done ? 'Reopen' : 'Mark as done'}
+        </button>
         <button type="button" className="danger" disabled={busy} onClick={() => setConfirming(true)}>Delete</button>
       </div>
-      {!submitted && open > 0 && (
-        <p className="muted">Tick the remaining {open} to mark this as submitted.</p>
-      )}
 
       <ConfirmDialog
         open={confirming}
-        title={`Delete ${assignment.company}?`}
-        message="The assignment and its checklist will be removed. This cannot be undone."
+        title="Delete this mail?"
+        message="It will be removed, and the app will no longer learn from it."
         confirmLabel="Delete"
         onConfirm={remove}
         onCancel={() => setConfirming(false)}

@@ -1,23 +1,16 @@
 // Calls to the tracker API running on this computer.
 const API = 'http://127.0.0.1:4000/api';
 
-export async function getKeywords() {
-  const response = await send('/keywords');
+export async function getMails() {
+  const response = await send('/mails');
   return response.json();
 }
 
-export async function getAssignments() {
-  const response = await send('/assignments');
-  return response.json();
-}
-
-/** Returns true when the email was new. */
-export async function saveFlagged(email) {
-  const response = await send('/flagged', email, [409]);
+/** Sends a Gmail message to be read. Returns true if the app kept it. */
+export async function ingestMail(mail) {
+  const response = await send('/mails/ingest', mail, [409]); // 409: kept earlier
   return response.status === 201;
 }
-
-export const saveScanLog = (log) => send('/scan-logs', log);
 
 async function send(path, body, alsoAllowed = []) {
   let response;
