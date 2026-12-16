@@ -30,7 +30,8 @@ describe('mail parser', () => {
   });
 
   it('uses only the submission section of a long brief', () => {
-    const text = 'Requirements\n- Explore the product\nSubmission Requirements\n- A report\n- A demo\nEvaluation\n- Quality';
+    const tasks = '- Explore the product\n'.repeat(1) + Array.from({ length: 10 }, (_, i) => `- Task ${i}`).join('\n');
+    const text = 'Requirements\n' + tasks + '\nSubmission Requirements\n- A report\n- A demo\nEvaluation\n- Quality';
 
     assert.deepEqual(findChecklist(text), ['A report', 'A demo']);
   });

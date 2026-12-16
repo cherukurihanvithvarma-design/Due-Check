@@ -88,7 +88,12 @@ function submissionSection(lines) {
 }
 
 export function findChecklist(text) {
-  const lines = submissionSection(text.split(/\r?\n/).filter((line) => line.trim() !== ''));
+  const lines = text.split(/\r?\n/).filter((line) => line.trim() !== '');
+  const all = listedItems(lines);
+  return all.length > 10 ? listedItems(submissionSection(lines)) : all;
+}
+
+function listedItems(lines) {
   const items = [];
 
   const add = (raw) => {
