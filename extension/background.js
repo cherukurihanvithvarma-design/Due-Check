@@ -100,6 +100,24 @@ function scan(interactive, choice) {
   return running;
 }
 
+/** Opens the app on the chosen days and says how much of that mail matters. */
+async function reportPeriod(range, counts) {
+  const mails = await getMails(range);
+  const important = mails.filter((mail) => mail.mattered);
+  const open = important.filter((mail) => ['high', 'medium'].includes(mail.severity.level));
+
+  const day = (seconds) => new Date(seconds * 1000).toLocaleDateString('en-CA'); // yyyy-mm-dd
+  await chrome.tabs.create({ url: `${APP}/?from=${day(range.after)}&to=${day(range.before - 1)}` });
+  // Opening the tab closes the popup, so the answer is also a notification.
+  chrome.notifications.create({
+    type: 'basic',
+    iconUrl: 'icon.png',
+    title: `${important.length} important of ${mails.length} mails in these dates`,
+    message: open.length === 0 ? 'None of them is still open.' : `Still open: ${open.slice(0, 3).map((mail) => mail.title).join(', ')}`,
+  });
+  return { ...counts, total: mails.length, important: important.length };
+}
+
 /** Notes which of the last 30 days' mails you have opened in Gmail since. */
 async function syncUnread(token) {
   const after = Math.floor(Date.now() / 1000) - 30 * 86_400;
@@ -153,12 +171,10 @@ async function readMail(interactive, choice) {
   if (choice.type === 'new') await chrome.storage.local.set({ lastScan: startedAt });
   await chrome.alarms.create(ALARM, { periodInMinutes: 5 }); // only new mail is read, so this is cheap
 
-  // For a chosen month or dates, show everything from those days, including mail scanned before.
-  if (interactive && choice.type !== 'new') {
-    const day = (seconds) => new Date(seconds * 1000).toLocaleDateString('en-CA'); // yyyy-mm-dd
-    chrome.tabs.create({ url: `${APP}/?from=${day(range.after)}&to=${day(range.before - 1)}` });
-  }
+  const counts = { checked: fresh.length, skipped: ids.length - fresh.length, cut };
+  // A month or date scan answers for the whole period, including mail scanned before.
+  if (choice.type !== 'new') return reportPeriod(range, counts);
 
   if (flagged.length > 0) notify(flagged);
-  return { checked: fresh.length, skipped: ids.length - fresh.length, important: flagged.length, cut };
+  return { ...counts, important: flagged.length };
 }

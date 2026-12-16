@@ -140,6 +140,20 @@ describe('mails API', () => {
     assert.equal((await api.get('/api/mails?after=soon')).status, 400);
   });
 
+  it('remembers what mattered in a past period, even once it has expired', async () => {
+    const send = (gmailId, text) =>
+      api.post('/api/mails/ingest').send({ gmailId, from: 'Office', text, receivedAt: '2026-10-05T10:00:00Z' });
+    await send('h1', 'Subject: Fee\nThe last date is 12 October 2026.');
+    await send('h2', 'Subject: Notice\nThe library has new chairs.');
+
+    const list = await api.get('/api/mails?after=2026-10-01T00:00:00Z&before=2026-11-01T00:00:00Z');
+    const byId = Object.fromEntries(list.body.map((mail) => [mail.gmailId, mail]));
+
+    assert.equal(byId.h1.severity.level, 'missed');
+    assert.equal(byId.h1.mattered, true);
+    assert.equal(byId.h2.mattered, false);
+  });
+
   it('reads the arrival time from a Gmail id', () => {
     assert.equal(timeFromGmailId('1a27e2271b6d1ad4').getTime(), 0x1a27e2271b6);
     assert.equal(timeFromGmailId('not-an-id'), null);

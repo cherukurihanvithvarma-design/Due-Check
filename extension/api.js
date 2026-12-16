@@ -1,8 +1,11 @@
 // Calls to the tracker API running on this computer.
 const API = 'http://127.0.0.1:4000/api';
 
-export async function getMails() {
-  const response = await send('/mails');
+/** `range` is in seconds, as the scan uses it. Without one, the most recent mail. */
+export async function getMails(range) {
+  const time = (seconds) => new Date(seconds * 1000).toISOString();
+  const query = range ? `?${new URLSearchParams({ after: time(range.after), before: time(range.before) })}` : '';
+  const response = await send(`/mails${query}`);
   return response.json();
 }
 

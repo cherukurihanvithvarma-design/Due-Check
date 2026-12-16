@@ -30,6 +30,10 @@ function view(mail, { taught, model }, watches) {
     organisation: isOrganisation(mail),
     highlights: findHighlights(mail.text),
     related,
+    // Whether it was important when it arrived, however late you look and even if it has passed.
+    mattered: ['high', 'medium'].includes(
+      severity({ ...mail.toObject(), meeting, expected, seen: false, done: false }, mail.receivedAt ?? mail.createdAt, { related, score }).level,
+    ),
     severity: severity({ ...mail.toObject(), meeting, expected }, new Date(), { related, score }),
   };
 }

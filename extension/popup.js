@@ -67,7 +67,11 @@ async function scan() {
     else {
       const skipped = result.skipped ? `, ${result.skipped} already scanned` : '';
       const cut = result.cut ? ' Stopped at 500; pick a shorter range for the rest.' : '';
-      showStatus(`${result.checked} new emails checked${skipped}, ${result.important} important.${cut}`);
+      showStatus(
+        result.total === undefined
+          ? `${result.checked} new emails checked${skipped}, ${result.important} important.${cut}`
+          : `${result.important} important of ${result.total} emails in these dates.${cut}`,
+      );
     }
   } catch (failure) {
     showStatus(failure.message, true);

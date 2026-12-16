@@ -8,11 +8,13 @@ import { useLoad } from '../hooks/useLoad.js';
 import { useTitle } from '../hooks/useTitle.js';
 import { toRange } from '../utils/date.js';
 
-const HEADINGS = { high: '🔥 Do these first', medium: '⏳ On the horizon', company: '🏢 From companies and college', low: '📬 Everything else', missed: '🫠 Slipped past' };
+const HEADINGS = { mattered: '⭐ Important in these dates', high: '🔥 Do these first', medium: '⏳ On the horizon', company: '🏢 From companies and college', low: '📬 Everything else', missed: '🫠 Slipped past' };
 // Important first. In the ordinary mail, companies and college come before the rest.
-const ORDER = ['high', 'medium', 'company', 'low', 'missed'];
+const ORDER = ['mattered', 'high', 'medium', 'company', 'low', 'missed'];
 
-function groupOf({ severity: { level }, organisation }) {
+function groupOf({ severity: { level }, organisation, mattered }, filtered) {
+  // Looking back over chosen dates, what mattered then stays on top, expired or not.
+  if (filtered) return mattered || level === 'high' || level === 'medium' ? 'mattered' : 'low';
   return organisation && (level === 'low' || level === 'missed') ? 'company' : level;
 }
 
@@ -42,7 +44,7 @@ export default function Flagged() {
         <label>To <input type="date" value={to} min={from || undefined} onChange={choose('to')} /></label>
         {filtered && <button type="button" onClick={() => setParams({})}>Show all</button>}
       </div>
-      {filtered && data && <p className="muted">{data.length} mails received in these dates.</p>}
+      {filtered && data && <p className="muted">{data.length} mails received in these dates, {mails.filter((mail) => groupOf(mail, true) === 'mattered').length} important.</p>}
 
       {loading && <Loading />}
       <ErrorMessage message={error} onRetry={reload} />
@@ -56,7 +58,7 @@ export default function Flagged() {
       )}
 
       {ORDER.map((level) => {
-        const group = mails.filter((mail) => groupOf(mail) === level);
+        const group = mails.filter((mail) => groupOf(mail, filtered) === level);
         return (
           group.length > 0 && (
             <section key={level} className={`group ${level}`}>
