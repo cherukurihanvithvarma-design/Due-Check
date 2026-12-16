@@ -61,7 +61,9 @@ export function severity(mail, now = new Date(), { related = { count: 0 }, score
   const earned =
     deadline ||
     important ||
-    (bulk ? NEEDS_YOU.test(mail.title ?? '') : CATEGORIES[category]?.weight === 2 || NEEDS_YOU.test(opening));
+    // A guessed kind on a scanned mail is too weak on its own; one you confirmed is not.
+    (mail.confirmed !== false && CATEGORIES[category]?.weight === 2) ||
+    NEEDS_YOU.test(bulk ? (mail.title ?? '') : opening);
   if (!earned) return { level: 'low', reasons };
 
   return { level: points >= 4 ? 'high' : points >= 2 ? 'medium' : 'low', reasons };
