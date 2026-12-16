@@ -26,7 +26,11 @@ export function htmlToText(html) {
 }
 
 export function bodyText(payload) {
-  const text = findPart(payload, 'text/plain') || htmlToText(findPart(payload, 'text/html'));
+  const plain = findPart(payload, 'text/plain');
+  const rich = htmlToText(findPart(payload, 'text/html'));
+  // Some senders cut the plain copy short, leaving out the date or the joining link.
+  const size = (value) => value.replace(/https?:\S+|\s+/g, '').length;
+  const text = size(rich) > size(plain) * 1.3 ? rich : plain || rich;
   return text
     .replace(/https?:\/\/\S{300,}/g, '') // tracking links
     .replace(/[ \t]+/g, ' ')

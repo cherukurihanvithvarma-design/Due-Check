@@ -28,6 +28,11 @@ const DATE_PATTERNS = [
   afterCue('deadline|last date|due|on or before|latest by'),
   afterCue('by|before|till|until|scheduled on|scheduled for|held on|exam on|test on|interview on'),
 ];
+// An event over several days, such as "18-20 December 2026". It is over after the last day.
+const DAYS = new RegExp(
+  String.raw`\b\d{1,2}${ORDINAL}\s*(?:-|–|—|to)\s*(?<day>\d{1,2})${ORDINAL}[\s-]+(?<month>${MONTH})\b,?(?:\s*(?<year>\d{4}))?`,
+  'i',
+);
 const ABOUT_REPLYING = /\b(?:reply|respond|rsvp|confirm (?:you|your|receipt|participation|attendance))/i;
 
 export function parseEmail(text, receivedAt = new Date()) {
@@ -147,6 +152,10 @@ export function findDeadline(text, receivedAt) {
     const date = match && readDate(relevant, match, receivedAt);
     if (date) return date;
   }
+
+  const days = relevant.match(DAYS);
+  const lastDay = days && readDate(relevant, days, receivedAt);
+  if (lastDay) return lastDay;
 
   const within = relevant.match(/within\s+(\d{1,3})\s*(hour|day)s?/i);
   if (!within) return null;

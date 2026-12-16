@@ -88,3 +88,15 @@ describe('a month followed by a comma', () => {
     assert.deepEqual([date.getFullYear(), date.getMonth(), date.getDate()], [2026, 10, 27]);
   });
 });
+
+describe('an event over several days', () => {
+  const received = new Date('2026-12-15T10:00:00');
+
+  it('counts until the last day', () => {
+    for (const text of ['The conference runs 18–20 December 2026.', 'Join us from 18th to 20th December.']) {
+      const date = new Date(findDeadline(text, received));
+
+      assert.deepEqual([date.getFullYear(), date.getMonth(), date.getDate()], [2026, 11, 20], text);
+    }
+  });
+});

@@ -79,14 +79,25 @@ export async function ingestMail(req, res) {
   const { gmailId, from, address } = req.body;
   if (typeof gmailId !== 'string' || !gmailId) throw new HttpError(400, '"gmailId" is required');
 
-  // Checked before any work is done, so scanning the same mail again costs nothing.
-  if (await Mail.exists({ gmailId: { $eq: gmailId } })) throw new HttpError(409, 'This mail was scanned before');
+  // Checked before any work is done, so scanning the same mail again costs nothing. The one
+  // exception is a mail saved with much less of its text than has now arrived.
+  const existing = await Mail.findOne({ gmailId: { $eq: gmailId } });
+  if (existing && text.length <= existing.text.length * 1.3) throw new HttpError(409, 'This mail was scanned before');
 
   const clean = (value) => (typeof value === 'string' ? value.trim().slice(0, 200) : '');
   const draft = await analyse(text, receivedAt, { from: clean(from), address: clean(address).toLowerCase() });
+  if (existing) return res.json({ saved: true, mail: await viewOne(await complete(existing, draft)) });
   // A repeated gmailId is rejected by the unique index and becomes a 409.
   const mail = await Mail.create({ ...pick(draft, FIELDS), gmailId, source: 'scanned', receivedAt });
   res.status(201).json({ saved: true, mail: await viewOne(mail) });
+}
+
+/** Fills in the rest of a mail, leaving alone whatever you have changed yourself. */
+function complete(mail, draft) {
+  mail.set({ text: draft.text });
+  if (!mail.confirmed) mail.set({ deadline: draft.deadline, link: draft.link });
+  if (mail.checklist.length === 0) mail.set({ checklist: draft.checklist });
+  return mail.save();
 }
 
 export async function updateMail(req, res) {

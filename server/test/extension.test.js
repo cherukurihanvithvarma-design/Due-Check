@@ -16,6 +16,16 @@ describe('mail body', () => {
 
     assert.equal(text, 'Please join the call https://meet.google.com/a & be on time');
   });
+
+  it('uses the formatted copy when the plain one is cut short', () => {
+    const part = (mimeType, content) => ({ mimeType, body: { data: Buffer.from(content).toString('base64url') } });
+    const payload = {
+      mimeType: 'multipart/alternative',
+      parts: [part('text/plain', 'Batch details:'), part('text/html', '<p>Batch details:</p><p>Join on Friday at 5 PM in the main hall.</p>')],
+    };
+
+    assert.match(bodyText(payload), /Friday at 5 PM/);
+  });
 });
 
 describe('extension scripts', () => {

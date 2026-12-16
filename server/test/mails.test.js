@@ -192,6 +192,26 @@ describe('mails API', () => {
     assert.equal(list.body[0].text, undefined);
   });
 
+  it('completes a mail that was first saved with only its preview', async () => {
+    const send = (text) =>
+      api.post('/api/mails/ingest').send({ gmailId: 'p1', from: 'Office', text, receivedAt: '2026-12-15T10:00:00Z' });
+    await send('Subject: Event\nYou are invited').expect(201);
+
+    const again = await send('Subject: Event\nYou are invited to the annual meet, which runs 18-20 December 2026.');
+
+    assert.equal(again.status, 200);
+    assert.match(again.body.mail.deadline, /^2026-12-20/);
+    await send('Subject: Event\nYou are invited').expect(409);
+    assert.equal((await api.get('/api/mails')).body.length, 1);
+  });
+
+  it('keeps a job offer flagged after it has been opened', async () => {
+    const res = await api.post('/api/mails/ingest').send({ gmailId: 'o1', from: 'HR', text: 'Subject: Visit\nCongratulations on securing a job offer with us.' });
+    await api.put(`/api/mails/${res.body.mail._id}/seen`).expect(204);
+
+    assert.equal((await api.get(`/api/mails/${res.body.mail._id}`)).body.severity.level, 'medium');
+  });
+
   it('flags recruiting mail from a company never seen before', async () => {
     const bodies = [
       'We are recruiting for trainee roles and found your resume.',

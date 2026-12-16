@@ -7,7 +7,7 @@ const PRESSING = /\b(mandatory|compulsory|urgent|immediately|last date|final (?:
 const ROUTINE =
   /\bviewed your profile|new invitations?|recently posted|just posted|you may know|and \d+ more jobs|others? (?:are|is) hiring|are hiring interns|hired near you|(?:verification|security|single-use) code|security alert|verify your email|email id verification|reset password|terms of service|policy reminder|shared some google account|memories from|\d+% off|coupon|best deal|exclusive deal|cyber (?:week|monday)|black friday|masterclass|webinar/i;
 // Without a date, a mail is flagged only if its opening says something like this.
-const NEEDS_YOU = /shortlisted|you (?:have been|are) selected|interview|offer letter|hall ticket|report (?:to|at)|mandatory/i;
+const NEEDS_YOU = /shortlisted|you (?:have been|are) selected|interview|offer letter|job offer|post[- ]offer|hall ticket|report (?:to|at)|mandatory/i;
 const FRESH = 14 * 24 * 3_600_000; // older mail is no longer waited on
 const URGENT_FOR = 3 * 24 * 3_600_000; // "immediately" means little after a few days
 const CLEARLY_IMPORTANT = 0.3; // distance from the model's boundary
@@ -78,16 +78,18 @@ export function severity(mail, now = new Date(), { related = { count: 0 }, score
   const waiting = recruiting || taughtSender;
   if (waiting) points = Math.max(points, 2);
 
+  // Being shortlisted or offered a job matters even after you have opened it.
+  const needsYou = NEEDS_YOU.test(/unsubscribe/i.test(text ?? '') ? (mail.title ?? '') : opening);
+  if (needsYou) points = Math.max(points, 2);
+
   // Being about jobs, or resembling mail you taught, is not enough by itself.
-  // A mailing list (it offers to unsubscribe you) has to say so in its subject.
-  const bulk = /unsubscribe/i.test(text ?? '');
   const earned =
     deadline ||
     important ||
     waiting ||
     // A guessed kind on a scanned mail is too weak on its own; one you confirmed is not.
     (mail.confirmed !== false && CATEGORIES[category]?.weight === 2) ||
-    NEEDS_YOU.test(bulk ? (mail.title ?? '') : opening);
+    needsYou;
   if (!earned) return { level: 'low', reasons };
 
   return { level: points >= 4 ? 'high' : points >= 2 ? 'medium' : 'low', reasons };

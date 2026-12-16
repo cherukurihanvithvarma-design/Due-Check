@@ -102,7 +102,18 @@ async function syncUnread(token) {
   if (!unread.cut) await sendUnread(new Date(after * 1000).toISOString(), unread.ids);
 }
 
+// Raise this when mail should be read once more, for example after reading it better.
+const READER_VERSION = 2;
+
+async function forgetOlderReads() {
+  const { readerVersion } = await chrome.storage.local.get('readerVersion');
+  if (readerVersion === READER_VERSION) return;
+  await chrome.storage.local.remove(['seenIds', 'lastScan']);
+  await chrome.storage.local.set({ readerVersion: READER_VERSION });
+}
+
 async function readMail(interactive, choice) {
+  await forgetOlderReads();
   const { seenIds = [], lastScan } = await chrome.storage.local.get(['seenIds', 'lastScan']);
   const range = scanRange(choice, lastScan);
   const startedAt = Math.floor(Date.now() / 1000);
