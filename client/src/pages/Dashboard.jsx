@@ -13,6 +13,8 @@ export default function Dashboard() {
   const load = useCallback(() => listAssignments({ status, search }), [status, search]);
   const { data, error, loading, reload } = useLoad(load);
   const filtered = status !== '' || search !== '';
+  // Unfinished work first. The sort is stable, so deadline order is kept within each group.
+  const assignments = data && [...data].sort((a, b) => (a.status === 'submitted') - (b.status === 'submitted'));
 
   return (
     <>
@@ -46,7 +48,7 @@ export default function Dashboard() {
       )}
 
       <ul className="cards">
-        {data?.map((assignment) => (
+        {assignments?.map((assignment) => (
           <li key={assignment._id} className="card">
             <div className="heading">
               <h2><Link to={`/assignments/${assignment._id}`}>{assignment.company}</Link></h2>

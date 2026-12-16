@@ -24,7 +24,10 @@ const assignmentSchema = new mongoose.Schema(
     notes: { type: String, trim: true, default: '', maxlength: 5000 },
     checklist: {
       type: [checklistItemSchema],
-      validate: [(items) => items.length <= 100, 'A checklist can have at most 100 items'],
+      validate: [
+        { validator: (items) => items.every(Boolean), message: 'Checklist items cannot be empty' },
+        { validator: (items) => items.length <= 100, message: 'A checklist can have at most 100 items' },
+      ],
     },
   },
   { timestamps: true },
