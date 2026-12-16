@@ -138,29 +138,41 @@ changes nothing for anyone else.
 
 ## Known limitations
 
-- One database per computer, with no accounts: if two mailboxes are used on one computer, their mail and learning are mixed.
-- The pre-intimation check reads sentences with plain rules, not a language model. It understands names after from, by or of (or in quotes) and common time phrases, and shows what it understood.
+**Who it is for**
+- The rules and starter examples are built around a final-year student: exams, placements, job
+  applications and college mail. Other users would need their own rules and examples.
+- Companies are recognised from a short built-in list, college addresses and placement words. Others
+  get no priority until you teach or mark their mail.
+- Built for one person on one computer: no accounts or hosting. Two mailboxes on one computer share
+  the same database.
+
+**Gmail access and publishing**
+- Reading mail uses a restricted Google permission (`gmail.readonly`). The app is in Google's testing
+  mode, so each user needs their own OAuth client ID, or must be added as a test user (100 at most).
+- A public release would need Google's verification of the app, a privacy policy, and possibly a
+  paid security assessment. It could launch after meeting those rules.
+
+**Alerts**
+- Notifications appear only on the computer, while Chrome and the server are running. There are no
+  phone alerts.
+- Automatic checks start after the first manual scan and run every 5 minutes.
+- Whether a mail has been opened in Gmail is checked only during a scan, for the last 30 days.
+
+**Understanding mail**
+- Facts are found with fixed rules for English mail, not a language model. The wrong date or link may
+  be picked, so check important ones.
+- The classifier and importance model are small. They judge words, not meaning, and need your
+  corrections to improve.
+- Numeric dates are read day first (05/12 is 5 December). A date with no time means 11:59 PM, a time
+  with no am or pm in a deadline is read as written, and time zones are ignored.
+- A company name in a news headline can still get the company label.
+- The pre-intimation check understands names after from, by or of (or in quotes) and common time
+  phrases, and shows what it understood.
 - A matching name is not proof of the sender: check links in spam before opening them.
-- Companies are recognised from a short built-in list, college addresses and placement words in the subject. Others get no priority until you teach or mark their mail.
-- Whether a scanned mail has been opened in Gmail is checked only when a scan runs, for the last 30 days.
-**Reading mail**
-- Facts are found with fixed rules for English mail, so check them before keeping a mail.
-- The classifier starts from a few examples and is often unsure until you have kept some mail. It
-  judges words, not meaning.
-- Numeric dates are read day first (05/12 is 5 December). Time zones are ignored, and a date with no
-  time means 11:59 PM.
-- With several dates or links in a mail, the wrong one may be picked. The sender is often missing
-  when the pasted text has no "From" line.
 
-**Extension and Gmail**
-- The importance model is small: it follows your labels closely and needs corrections to improve.
-- Gmail scanning needs your own Google OAuth client ID and has not been tested with a real account.
-- A scan reads only the sender, subject and text (not attachments), up to 500
-  messages per scan.
-- Automatic scans start after the first manual one and run only while Chrome is open.
+**Scanning and the app**
+- A scan reads the sender, subject and text, not attachments or pictures, up to 500 mails at a time.
+- The list shows up to 2,000 mails (1,000 for a date range), with no paging or text search.
 - The extension expects the app on its default ports, 4000 and 5173.
-
-**The app**
-- Built for one person on one computer: no login, not hosted.
-- The list holds up to 300 mails, with no paging or search.
-- The automated tests cover the API, parser, countdown and popup summary, not the screens.
+- Automated tests cover the server. The extension and the screens were checked by hand, and the
+  latest scan fixes have not yet been run in Chrome.
