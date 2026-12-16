@@ -70,13 +70,18 @@ async function remind() {
 
 /** Says who wrote and about what, so you know whether to look now. */
 function notify(flagged) {
-  const [first] = flagged;
+  // An urgent one is named first and stays on screen until you close it.
+  const [first] = [...flagged].sort((a, b) => Number(Boolean(b.severity.urgent)) - Number(Boolean(a.severity.urgent)));
+  const urgent = Boolean(first.severity.urgent);
   const one = flagged.length === 1;
   chrome.notifications.create({
     type: 'basic',
     iconUrl: 'icon.png',
-    title: one ? `${first.expected ? 'The mail you expected' : 'Flagged'}: ${first.from || first.category}` : `${flagged.length} new mails need you`,
-    message: one ? first.title : flagged.slice(0, 3).map((mail) => `${mail.from}: ${mail.title}`).join('\n'),
+    title: urgent
+      ? `Act now: ${first.from || first.category}`
+      : one ? `${first.expected ? 'The mail you expected' : 'Flagged'}: ${first.from || first.category}` : `${flagged.length} new mails need you`,
+    requireInteraction: urgent,
+    message: one || urgent ? first.title : flagged.slice(0, 3).map((mail) => `${mail.from}: ${mail.title}`).join('\n'),
   });
 }
 
@@ -129,7 +134,7 @@ async function readMail(interactive, choice) {
   await syncUnread(token);
 
   if (choice.type === 'new') await chrome.storage.local.set({ lastScan: startedAt });
-  await chrome.alarms.create(ALARM, { periodInMinutes: 30 }); // only new mail is read, so this is cheap
+  await chrome.alarms.create(ALARM, { periodInMinutes: 5 }); // only new mail is read, so this is cheap
 
   // For a chosen month or dates, show everything from those days, including mail scanned before.
   if (interactive && choice.type !== 'new') {

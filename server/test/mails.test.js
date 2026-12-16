@@ -168,6 +168,19 @@ describe('mails API', () => {
     await api.post('/api/watches').send({ sentence: 'flag something soon' }).expect(400);
   });
 
+  it('treats a do-it-now mail with no date as urgent', async () => {
+    const text = [
+      'Subject: Assessment update',
+      'Hi Candidate,',
+      "Congratulations! You've cleared our first round. To proceed, please participate in the Coding Assessment immediately. Do not exit the assessment browser.",
+      'Important: Failure to participate will lead to disqualification.',
+    ].join('\n');
+    const res = await api.post('/api/mails/ingest').send({ gmailId: 'u1', from: 'donotreply', address: 'donotreply@mail.sample-corp.com', text, receivedAt: new Date().toISOString() });
+
+    assert.equal(res.body.mail.severity.level, 'high');
+    assert.equal(res.body.mail.severity.urgent, true);
+  });
+
   it('flags recruiting mail from a company never seen before', async () => {
     const bodies = [
       'We are recruiting for trainee roles and found your resume.',

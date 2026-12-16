@@ -1,5 +1,5 @@
 import { CATEGORIES } from './categories.js';
-import { isJobBoard, isRecruiting } from './organisation.js';
+import { isJobBoard, isRecruiting, isUrgent } from './organisation.js';
 
 const PRESSING = /\b(mandatory|compulsory|urgent|immediately|last date|final (?:call|reminder)|without fail|strictly)\b/i;
 
@@ -9,6 +9,7 @@ const ROUTINE =
 // Without a date, a mail is flagged only if its opening says something like this.
 const NEEDS_YOU = /shortlisted|you (?:have been|are) selected|interview|offer letter|hall ticket|report (?:to|at)|mandatory/i;
 const FRESH = 30 * 24 * 3_600_000; // older mail is no longer waited on
+const URGENT_FOR = 3 * 24 * 3_600_000; // "immediately" means little after a few days
 const CLEARLY_IMPORTANT = 0.3; // distance from the model's boundary
 
 /** How serious a mail is right now, with the reasons. Worked out on each read, as time passes. */
@@ -25,6 +26,12 @@ export function severity(mail, now = new Date(), { related = { count: 0 }, score
   if (important === false) return { level: 'low', reasons: ['You marked this as not important'] };
 
   const opening = `${mail.title} ${text?.slice(0, 400)}`;
+  const unopened = mail.seen !== true && now - new Date(mail.receivedAt ?? mail.createdAt ?? now) < FRESH;
+  // No date to count down to, so it goes straight to the top until you have opened it.
+  const recent = now - new Date(mail.receivedAt ?? mail.createdAt ?? now) < URGENT_FOR;
+  if (!deadline && unopened && recent && isUrgent(mail)) {
+    return { level: 'high', urgent: true, reasons: ['Asks you to act right away, and is not opened yet'] };
+  }
   if (important !== true && !meeting && ROUTINE.test(opening)) {
     return { level: 'low', reasons: ['A routine alert, code or advert'] };
   }
@@ -64,7 +71,6 @@ export function severity(mail, now = new Date(), { related = { count: 0 }, score
 
   // New mail about your candidature waits until you open it, and so does mail from a sender
   // you taught. Job boards write about everyone's jobs, so they do not count.
-  const unopened = mail.seen !== true && now - new Date(mail.receivedAt ?? mail.createdAt ?? now) < FRESH;
   const recruiting = unopened && isRecruiting(mail);
   const taughtSender = unopened && related.sameSender > 0 && !isJobBoard(mail);
   if (recruiting) reasons.push('About your application or a test, not opened yet');
