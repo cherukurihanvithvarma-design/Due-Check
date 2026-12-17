@@ -147,12 +147,12 @@ has no Google setup.
 ![Extension popup](docs/screenshots/extension-popup.png)
 
 **The website** lists everything the extension scans and everything you paste, with the mail that
-needs you on top and a countdown on each one. These two pictures are from the demo, so they have the
-demo banner at the bottom.
+needs you on top and a countdown on each one. This one is from the real app, with the pre-intimation
+check open.
 
 ![Flagged list](docs/screenshots/flagged.png)
 
-**A single mail** shows why it was flagged, the deadline or meeting time, a to-do list and the details
+**A single mail** (from the demo, so it has the demo banner at the bottom) shows why it was flagged, the deadline or meeting time, a to-do list and the details
 you can correct.
 
 ![Mail detail](docs/screenshots/mail-detail.png)
