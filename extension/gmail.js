@@ -84,7 +84,21 @@ export async function getMessage(id, token) {
   };
 }
 
-const WAITS = [1000, 3000, 8000]; // when Gmail says "too fast", wait and ask again
+// When Gmail says "too fast", wait and ask again. The waits grow, because a limit can last a minute.
+const WAITS = [2000, 5000, 15000, 30000, 60000];
+const TOO_FAST = /rate.?limit|quota|too many|resource_exhausted|limit exceeded/i;
+
+/** Gmail says "too fast" in a few ways, in older and newer formats, so every clue is checked. */
+function isTooFast(status, error) {
+  if (status === 429) return true;
+  const clues = [
+    error?.message,
+    error?.status,
+    ...(error?.errors ?? []).map((item) => item.reason),
+    ...(error?.details ?? []).map((item) => item.reason),
+  ];
+  return TOO_FAST.test(clues.filter(Boolean).join(' '));
+}
 
 async function call(url, token, tries = 0) {
   let response;
@@ -101,11 +115,15 @@ async function call(url, token, tries = 0) {
 
   // A 403 can mean "too many requests" or a real refusal. Gmail says which in the answer.
   const { error } = await response.json().catch(() => ({}));
-  const reason = error?.errors?.[0]?.reason ?? '';
-  const tooFast = response.status === 429 || /ratelimit|quota/i.test(reason);
-  if (tooFast && tries < WAITS.length) {
-    await new Promise((resolve) => setTimeout(resolve, WAITS[tries]));
-    return call(url, token, tries + 1);
+  if (isTooFast(response.status, error)) {
+    if (tries < WAITS.length) {
+      await new Promise((resolve) => setTimeout(resolve, WAITS[tries]));
+      return call(url, token, tries + 1);
+    }
+    throw Object.assign(
+      new Error('Gmail says too many requests. Wait a few minutes and press Scan again; it carries on where it stopped.'),
+      { status: response.status },
+    );
   }
   const message = `Gmail answered ${response.status}${error?.message ? `: ${error.message}` : ''}`.slice(0, 160);
   throw Object.assign(new Error(message), { status: response.status });
