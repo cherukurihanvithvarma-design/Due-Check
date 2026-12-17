@@ -1,4 +1,4 @@
-import { getMails, ingestMail, sendUnread } from './api.js';
+import { getMails, hasActiveWatch, ingestMail, sendUnread } from './api.js';
 import { dueReminders } from './remind.js';
 import { getMessage, getToken, listIds } from './gmail.js';
 import { scanRange } from './range.js';
@@ -16,9 +16,13 @@ chrome.runtime.onInstalled.addListener(startReminders);
 chrome.runtime.onStartup.addListener(startReminders);
 // Once you have scanned, checking carries on by itself, also after Chrome restarts or the
 // extension is reloaded.
+// A running watch ("I will get a mail from...") also starts the checks, so it never waits for
+// a manual scan.
 const resumeScans = async () => {
+  if (await chrome.alarms.get(ALARM)) return;
   const { lastScan } = await chrome.storage.local.get('lastScan');
-  if (lastScan) chrome.alarms.create(ALARM, { delayInMinutes: 1, periodInMinutes: SCAN_EVERY });
+  const watching = await hasActiveWatch().catch(() => false);
+  if (lastScan || watching) chrome.alarms.create(ALARM, { delayInMinutes: 1, periodInMinutes: SCAN_EVERY });
 };
 chrome.runtime.onInstalled.addListener(resumeScans);
 chrome.runtime.onStartup.addListener(resumeScans);
@@ -58,7 +62,10 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === ALARM) scan(false, { type: 'new' }).catch(showFailure);
-  if (alarm.name === REMIND) remind().catch((error) => console.warn(error.message));
+  if (alarm.name === REMIND) {
+    remind().catch((error) => console.warn(error.message));
+    resumeScans(); // a watch added since may need the checks started
+  }
 });
 
 chrome.notifications.onClicked.addListener(() => chrome.tabs.create({ url: APP }));

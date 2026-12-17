@@ -155,7 +155,8 @@ changes nothing for anyone else.
 **Alerts**
 - Notifications appear only on the computer, while Chrome and the server are running. There are no
   phone alerts.
-- Automatic checks start after the first manual scan and run every minute. A failed one is shown
+- Automatic checks start after the first manual scan, or as soon as a pre-intimation check is
+  running, and then run every minute. A failed one is shown
   as a mark on the icon, with the reason in the popup.
 - Whether a mail has been opened in Gmail is checked only during a scan, for the last 30 days, and
   is skipped above 10,000 unread mails.

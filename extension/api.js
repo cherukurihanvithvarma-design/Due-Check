@@ -9,6 +9,12 @@ export async function getMails(range) {
   return response.json();
 }
 
+/** True while a "tell me when this mail comes" sentence is still running. */
+export async function hasActiveWatch() {
+  const watches = await (await send('/watches')).json();
+  return watches.some((watch) => new Date(watch.until) > new Date());
+}
+
 /** Sends a Gmail message to be read. Returns the saved mail if it is new and flagged. */
 export async function ingestMail(mail) {
   const response = await send('/mails/ingest', mail, [409]); // 409: kept earlier
