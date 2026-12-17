@@ -178,10 +178,26 @@ changes nothing for anyone else.
 
 **Scanning and the app**
 - A scan reads the sender, subject and text, not attachments or pictures. A month or date scan reads up to
-  500 mails; a new-mail scan up to 3,000. A mail that cannot be read is given up after three scans.
+  500 mails; a new-mail scan up to 3,000. A mail that cannot be read is given up after three scans, for good and
+  without a message, but only when other mail got through at the same time.
 - The list shows up to 2,000 mails (1,000 for a date range), with no paging or text search.
 - Running it needs Node, MongoDB and two terminals; there is no installer. The extension expects
   ports 4000 and 5173.
 - Mail text is stored in the local database without encryption.
+- A mail that fails on its own is retried until other mail arrives with it, then given up for good.
+- More than 3,000 new mails in one gap leaves the oldest unread.
+- A mail already opened in Gmail when it is scanned is never alerted. Mail that goes back to unread,
+  or is trashed unread, is not noticed.
+- A failure while noting opened mail appears only in the browser console.
+- A month or date scan replaces the tab you are on, so save any work there first.
+
+**The date view**
+- It lists newest first, so an urgent older mail can sit below a newer one.
+- A month scanned only in part counts as scanned, and from 1,000 mails the check for unscanned
+  months is skipped.
+- A mail pasted by hand is dated the day it was pasted.
+- The first automatic check after a watch is set looks at the last day only, so older mail needs a
+  month scan.
+
 - Automated tests cover the server. The extension and the screens were checked by hand, and the
   latest scan fixes have been run only with a pretend Chrome, not the real one.

@@ -40,7 +40,9 @@ export default function Flagged() {
   // A date typed into the address that is not a real date is ignored.
   const real = (value) => (/^\d{4}-\d{2}-\d{2}$/.test(value ?? '') && !Number.isNaN(Date.parse(value)) ? value : '');
   const from = real(params.get('from'));
-  const to = real(params.get('to'));
+  // A last day before the first day cannot be meant, so it is ignored.
+  const lastDay = real(params.get('to'));
+  const to = from && lastDay && lastDay < from ? '' : lastDay;
   const load = useCallback(() => listMails(toRange(from, to)), [from, to]);
   const { data, error, loading, reload } = useLoad(load);
   const filtered = from !== '' || to !== '';
@@ -72,7 +74,7 @@ export default function Flagged() {
       <ErrorMessage message={error} onRetry={reload} />
       {cutOff && <p className="muted">Showing the newest 1,000 mails of these dates. Pick a shorter range to see the rest.</p>}
       {missing.length > 0 && (
-        <p className="state">Nothing saved for {missing.join(', ')}. Scan {missing.length === 1 ? 'it' : 'them'} from the extension: pick "One month" and press Scan Gmail.</p>
+        <p className="state">Nothing saved for {missing.join(', ')}. Scan {missing.length === 1 && !missing[0].endsWith('months') ? 'it' : 'them'} from the extension: pick "One month" and press Scan Gmail.</p>
       )}
       {data && mails.length === 0 && filtered && missing.length === 0 && (
         <p className="state">Nothing saved from these dates. Scan them from the extension.</p>

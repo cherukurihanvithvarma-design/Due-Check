@@ -7,8 +7,10 @@ export async function getToken(interactive) {
   try {
     const { token } = await chrome.identity.getAuthToken({ interactive });
     return token;
-  } catch {
-    // An automatic check cannot ask you to sign in, so it says what to do.
+  } catch (error) {
+    // At the button, Chrome's own reason is the useful one. An automatic check cannot ask you
+    // to sign in, so it says what to do.
+    if (interactive) throw error;
     throw new Error('Gmail is not connected. Open the Due Check popup and press Scan Gmail once.');
   }
 }

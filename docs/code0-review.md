@@ -93,6 +93,21 @@ of failed mails, the way scans start and the date view. Its claims were checked 
 | A bad date in the address filtered nothing but looked filtered | Confusing page | Fixed: it is ignored |
 | The count included mail that was hidden as done | The count did not match the list | Fixed |
 
+### Code0's re-check of those fixes
+
+Code0 confirmed most rows and found that some fixes caused new problems:
+
+| Issue | Why it mattered | Result |
+|---|---|---|
+| After the retry change, a server or Gmail outage could use up the three tries of every mail | Mail could be lost for good | Fixed: a mail is given up only when other mail got through in the same scan, Gmail outages stop the scan, and a scan with ten failures and no success stops |
+| Every sign-in error said "press Scan Gmail once", even at that button | The real reason was hidden | Fixed: the button shows Chrome's own reason |
+| A watch with no earlier scan alerted on a whole month of old mail | A burst of old alerts | Fixed: the first automatic check looks at the last day only |
+| The notification counted finished mail and the page did not | The two numbers differed | Fixed: both use the same mails |
+| A reversed date range was accepted, and "14 months" read "Scan it" | A confusing page | Fixed |
+
+A lone failing mail in an otherwise quiet inbox is now kept and retried until other mail arrives. That
+is a deliberate choice, so that a server that is down never costs a mail, and it is listed below.
+
 ## Still open
 
 - A time with no am or pm in a deadline is read as written.
@@ -103,3 +118,4 @@ of failed mails, the way scans start and the date view. Its claims were checked 
 - A mail pasted by hand is dated the day it was pasted.
 - More than 3,000 new mails in one gap leaves the oldest unread.
 - Mail that goes back to unread, or is trashed unread, is not noticed.
+- A mail that fails on its own is retried until other mail arrives with it, then given up for good.

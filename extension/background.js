@@ -11,7 +11,8 @@ const SCAN_EVERY = 1; // minutes; a check lists only new mail, so it is cheap
 const GIVE_UP_AFTER = 3; // scans that could not read the same mail
 const WATCH_CHECK = 'check-watch';
 // Trouble with the connection, not with one mail: stop, and count nothing against any mail.
-const CONNECTION = /not running|could not reach|sign-in|not connected|rate limit|too many|quota/i;
+const CONNECTION = /not running|could not reach|sign-in|not connected|rate limit|too many|quota|daily limit|gmail answered (?:5\d\d|429)/i;
+const GIVE_UP_ON_SCAN = 10; // failures in a row, before any mail got through
 
 // Reminders do not need Gmail access, so they start as soon as the extension does.
 const startReminders = () => {
@@ -137,8 +138,11 @@ function scan(interactive, choice) {
 /** Opens the app on the chosen days and says how much of that mail matters. */
 async function reportPeriod(range, counts) {
   const mails = await getMails(range);
-  const important = mails.filter((mail) => mail.mattered);
-  const open = important.filter((mail) => ['high', 'medium'].includes(mail.severity.level));
+  // The same mails and count the page shows: finished mail is left out.
+  const listed = mails.filter((mail) => mail.severity.level !== 'done');
+  const isOpen = (mail) => ['high', 'medium'].includes(mail.severity.level);
+  const important = listed.filter((mail) => mail.mattered || isOpen(mail));
+  const open = important.filter(isOpen);
 
   const day = (seconds) => new Date(seconds * 1000).toLocaleDateString('en-CA'); // yyyy-mm-dd
   // The page opens in the tab you were using, so the browser's back arrow returns you to it.
@@ -151,10 +155,10 @@ async function reportPeriod(range, counts) {
   chrome.notifications.create({
     type: 'basic',
     iconUrl: 'icon.png',
-    title: `${important.length} important of ${mails.length} mails in these dates`,
+    title: `${important.length} important of ${listed.length} mails in these dates`,
     message: open.length === 0 ? 'None of them is still open.' : `Still open: ${open.slice(0, 3).map((mail) => mail.title).join(', ')}`,
   });
-  return { ...counts, total: mails.length, important: important.length };
+  return { ...counts, total: listed.length, important: important.length };
 }
 
 /**
@@ -195,8 +199,10 @@ async function forgetOlderReads() {
 async function readMail(interactive, choice) {
   await forgetOlderReads();
   const { seenIds = [], lastScan, attempts = {} } = await chrome.storage.local.get(['seenIds', 'lastScan', 'attempts']);
-  const range = scanRange(choice, lastScan);
   const startedAt = Math.floor(Date.now() / 1000);
+  // An automatic check with no earlier scan (started by a watch) looks only at the last day,
+  // so it never alerts on a month of old mail.
+  const range = !interactive && !lastScan && choice.type === 'new' ? { after: startedAt - 86_400 } : scanRange(choice, lastScan);
   const token = await getToken(interactive);
 
   const seen = new Set(seenIds);
@@ -225,6 +231,10 @@ async function readMail(interactive, choice) {
         // next time, and the scan goes on to the rest.
         if (CONNECTION.test(error.message)) throw error;
         unreadable.push(id);
+        // Ten failures before a single success means something is wrong, not the mail.
+        if (unreadable.length >= GIVE_UP_ON_SCAN && unreadable.length === index + 1) {
+          throw new Error('The tracker or Gmail is not answering properly. Trying again soon.');
+        }
       }
     }
   } finally {
@@ -235,17 +245,19 @@ async function readMail(interactive, choice) {
     await chrome.storage.local.set({ seenIds: [...seen].slice(-5000) });
   }
 
-  // A mail is given up after a few tries. Connection trouble never reaches this point, so a
-  // stopped server never costs you a mail.
+  // A mail is given up after a few tries, but only when other mail got through. If nothing did,
+  // the trouble is more likely a server that is down than the mail, and no mail is lost.
   let waiting = unreadable.length;
-  for (const id of unreadable) {
-    attempts[id] = (attempts[id] ?? 0) + 1;
-    if (attempts[id] < GIVE_UP_AFTER) continue;
-    seen.add(id);
-    delete attempts[id];
-    waiting -= 1;
+  if (unreadable.length < fresh.length) {
+    for (const id of unreadable) {
+      attempts[id] = (attempts[id] ?? 0) + 1;
+      if (attempts[id] < GIVE_UP_AFTER) continue;
+      seen.add(id);
+      delete attempts[id];
+      waiting -= 1;
+    }
+    await chrome.storage.local.set({ attempts, seenIds: [...seen].slice(-5000) });
   }
-  await chrome.storage.local.set({ attempts, seenIds: [...seen].slice(-5000) });
 
   // Noting opened mail is an extra. If it fails, the scan is still complete.
   await syncUnread(token).catch((error) => console.warn(error.message));
