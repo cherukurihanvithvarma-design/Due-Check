@@ -158,8 +158,9 @@ changes nothing for anyone else.
 - Automatic checks start after the first manual scan, or as soon as a pre-intimation check is
   running, and then run every minute. A failed one is shown
   as a mark on the icon, with the reason in the popup.
-- Whether a mail has been opened in Gmail is checked only during a scan, for the last 30 days, and
-  is skipped above 10,000 unread mails.
+- Mail you open in Gmail is noticed from what Gmail reports as changed, so nothing is listed again.
+  The first time, or after a week or so with Chrome off, the unread mail of the last 30 days is
+  read once, and that is skipped above 10,000 unread mails.
 
 **Understanding mail**
 - Facts are found with fixed rules for English mail, not a language model. The wrong date or link may

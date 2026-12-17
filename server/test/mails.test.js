@@ -272,6 +272,19 @@ describe('mails API', () => {
     const opened = await api.get(`/api/mails/${fresh.body.mail._id}`);
     assert.equal(opened.body.severity.level, 'low');
     await api.post('/api/mails/unread').send({ since: 'soon', ids: [] }).expect(400);
+    await api.post('/api/mails/opened').send({ ids: [1] }).expect(400);
+  });
+
+  it('marks only the named mail as opened', async () => {
+    const send = (gmailId) => api.post('/api/mails/ingest').send({
+      gmailId, from: 'Recruitment', address: 'hr@accenture.com', text: 'Subject: Process update\nYour profile is being reviewed.', receivedAt: new Date().toISOString(),
+    });
+    const first = await send('o1');
+    const second = await send('o2');
+    await api.post('/api/mails/opened').send({ ids: ['o1'] }).expect(204);
+
+    assert.equal((await api.get(`/api/mails/${first.body.mail._id}`)).body.severity.level, 'low');
+    assert.equal((await api.get(`/api/mails/${second.body.mail._id}`)).body.severity.level, 'medium');
   });
 
   it('ticks, adds and protects newer changes', async () => {

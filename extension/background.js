@@ -1,6 +1,6 @@
-import { getMails, hasActiveWatch, ingestMail, sendUnread } from './api.js';
+import { getMails, hasActiveWatch, ingestMail, sendOpened, sendUnread } from './api.js';
 import { dueReminders } from './remind.js';
-import { getMessage, getToken, listIds } from './gmail.js';
+import { currentHistoryId, getMessage, getToken, listIds, openedSince } from './gmail.js';
 import { scanRange } from './range.js';
 
 const APP = 'http://localhost:5173';
@@ -147,16 +147,29 @@ async function reportPeriod(range, counts) {
   return { ...counts, total: mails.length, important: important.length };
 }
 
-/** Notes which of the last 30 days' mails you have opened in Gmail since. */
-async function syncUnread(token, interactive) {
-  // Checks run every minute, but opened mail changes slowly, so this is done every ten.
-  const { unreadSyncedAt = 0 } = await chrome.storage.local.get('unreadSyncedAt');
-  if (!interactive && Date.now() - unreadSyncedAt < 10 * 60_000) return;
+/**
+ * Notes which mail you have opened in Gmail. After the first time, Gmail is asked only what
+ * changed since the last check, so nothing is listed again.
+ */
+async function syncUnread(token) {
+  const { historyId } = await chrome.storage.local.get('historyId');
+  if (historyId) {
+    const changes = await openedSince(token, historyId);
+    if (changes) {
+      if (changes.opened.length > 0) await sendOpened(changes.opened);
+      await chrome.storage.local.set({ historyId: changes.historyId });
+      return;
+    }
+  }
+
+  // The first time, or when Gmail has forgotten that far back: read the unread list once.
+  const marker = await currentHistoryId(token); // taken first, so changes during the read count
   const after = Math.floor(Date.now() / 1000) - 30 * 86_400;
   const unread = await listIds(token, { after }, { extra: 'is:unread', most: 10000 });
   // With an incomplete list, unread mail would be mistaken for opened mail.
-  if (!unread.cut) await sendUnread(new Date(after * 1000).toISOString(), unread.ids);
-  await chrome.storage.local.set({ unreadSyncedAt: Date.now() });
+  if (unread.cut) return;
+  await sendUnread(new Date(after * 1000).toISOString(), unread.ids);
+  await chrome.storage.local.set({ historyId: marker });
 }
 
 // Raise this when mail should be read once more, for example after reading it better.
@@ -227,7 +240,7 @@ async function readMail(interactive, choice) {
     await chrome.storage.local.set({ attempts, seenIds: [...seen].slice(-5000) });
   }
 
-  await syncUnread(token, interactive);
+  await syncUnread(token);
 
   // While a mail is still to be retried, the start point stays put so it is listed again.
   if (choice.type === 'new' && waiting === 0) await chrome.storage.local.set({ lastScan: startedAt });

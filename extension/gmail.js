@@ -1,6 +1,7 @@
 // Read-only access to Gmail.
 import { bodyText } from './body.js';
 const BASE = 'https://gmail.googleapis.com/gmail/v1/users/me/messages';
+const USER = 'https://gmail.googleapis.com/gmail/v1/users/me';
 
 export async function getToken(interactive) {
   const { token } = await chrome.identity.getAuthToken({ interactive });
@@ -26,6 +27,37 @@ export async function listIds(token, { after, before }, { extra = '', most = MOS
   } while (pageToken && ids.length < most);
 
   return { ids: ids.slice(0, most), cut: Boolean(pageToken) };
+}
+
+/** Gmail's marker for "now": later, it can say what changed since. */
+export async function currentHistoryId(token) {
+  return (await call(`${USER}/profile`, token)).historyId;
+}
+
+/**
+ * Mail opened since `historyId`, without listing anything again. Null if Gmail no longer keeps
+ * that far back (a week or so), when the unread list has to be read once more.
+ */
+export async function openedSince(token, historyId) {
+  const opened = new Set();
+  let pageToken = '';
+  let latest = historyId;
+  do {
+    const query = new URLSearchParams({ startHistoryId: historyId, historyTypes: 'labelRemoved', labelId: 'UNREAD', maxResults: '500', ...(pageToken && { pageToken }) });
+    let data;
+    try {
+      data = await call(`${USER}/history?${query}`, token);
+    } catch (error) {
+      if (error.status === 404) return null;
+      throw error;
+    }
+    for (const { labelsRemoved = [] } of data.history ?? []) {
+      for (const { message, labelIds } of labelsRemoved) if (labelIds.includes('UNREAD')) opened.add(message.id);
+    }
+    latest = data.historyId ?? latest;
+    pageToken = data.nextPageToken;
+  } while (pageToken);
+  return { opened: [...opened], historyId: latest };
 }
 
 /** The sender, subject and text of one message. Attachments are not downloaded. */
@@ -66,5 +98,6 @@ async function call(url, token, tries = 0) {
     await new Promise((resolve) => setTimeout(resolve, WAITS[tries]));
     return call(url, token, tries + 1);
   }
-  throw new Error(`Gmail answered ${response.status}${error?.message ? `: ${error.message}` : ''}`.slice(0, 160));
+  const message = `Gmail answered ${response.status}${error?.message ? `: ${error.message}` : ''}`.slice(0, 160);
+  throw Object.assign(new Error(message), { status: response.status });
 }

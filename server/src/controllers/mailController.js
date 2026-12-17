@@ -140,6 +140,16 @@ export async function syncUnread(req, res) {
   res.status(204).end();
 }
 
+/** The extension names mail that was opened in Gmail since its last check. */
+export async function markOpened(req, res) {
+  const { ids } = req.body ?? {};
+  if (!Array.isArray(ids) || ids.length > 5000 || !ids.every((id) => typeof id === 'string')) {
+    throw new HttpError(400, '"ids" must be a list of Gmail ids');
+  }
+  await Mail.updateMany({ source: 'scanned', gmailId: { $in: ids } }, { seen: true }, { timestamps: false });
+  res.status(204).end();
+}
+
 export async function addChecklistItem(req, res) {
   const mail = await findOr404(req.params.id);
   mail.checklist.push({ text: req.body?.text });

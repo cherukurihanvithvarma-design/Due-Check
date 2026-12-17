@@ -28,6 +28,11 @@ export async function sendUnread(since, ids) {
   await send('/mails/unread', { since, ids });
 }
 
+/** Tells the tracker which mails were opened in Gmail. */
+export async function sendOpened(ids) {
+  await send('/mails/opened', { ids });
+}
+
 async function send(path, body, alsoAllowed = []) {
   let response;
   try {

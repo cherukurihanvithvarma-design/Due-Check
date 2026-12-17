@@ -10,6 +10,7 @@ router.post('/analyse', controller.analyseMail);
 router.post('/ingest', controller.ingestMail);
 router.get('/insights', controller.insights);
 router.post('/unread', controller.syncUnread);
+router.post('/opened', controller.markOpened);
 router.route('/').get(controller.listMails).post(controller.createMail);
 router.route('/:id').get(controller.getMail).patch(controller.updateMail).delete(controller.deleteMail);
 router.put('/:id/seen', controller.markSeen);
