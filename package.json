@@ -1,0 +1,16 @@
+{
+  "name": "due-check",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Finds deadlines in your mail and tells you in time.",
+  "scripts": {
+    "setup": "npm --prefix server install && npm --prefix client install",
+    "start": "node scripts/start.js",
+    "test": "npm --prefix server test",
+    "demo-data": "npm --prefix server run demo-data"
+  },
+  "engines": {
+    "node": ">=22.9"
+  }
+}

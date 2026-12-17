@@ -166,3 +166,12 @@ dialog::backdrop { background: rgb(32 33 36 / 0.5); }
 .todo .add-item { max-width: 36rem; margin-bottom: 0; }
 
 .back { margin-bottom: 0.5rem; }
+
+.demo-note {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  text-align: center;
+  font-size: 0.9rem;
+  background: #fff4d6;
+  color: #5c4500;
+}

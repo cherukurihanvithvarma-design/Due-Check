@@ -56,38 +56,42 @@ When the server starts, it reads the deadline again for scanned mail you have no
 improved reader also fixes mail saved earlier.
 
 ## Setup
-You need Node.js 22.9 or newer and MongoDB running on your computer.
+You need Node.js 22.9 or newer and MongoDB running on your computer. Then, from any terminal:
 
 ```bash
 git clone https://github.com/cherukurihanvithvarma-design/due-check.git
 cd due-check
-cd server && npm install
-cd ../client && npm install
+npm run setup
 ```
-To use a different MongoDB database, copy `server/.env.example` to `server/.env` and edit it. Do not
-change the ports (4000 for the server, 5173 for the app). The web app, the extension and the
-server's CORS setting all expect them.
+`npm run setup` installs everything for the server and the web app.
 
 ## Run
-In one terminal:
 ```bash
-cd server
 npm start
 ```
-In a second terminal:
-```bash
-cd client
-npm run dev
-```
-Open http://localhost:5173.
+This starts the server and the web app together. Press Ctrl+C once to stop both. When both are
+ready, open http://localhost:5173.
+
+If you prefer two terminals, run `npm start` inside `server` and `npm run dev` inside `client`.
+
+Keep the ports as they are (4000 for the server, 5173 for the app): the web app, the extension and
+the server's CORS setting all expect them. To use a different MongoDB database, copy
+`server/.env.example` to `server/.env` and edit it.
 
 The Chrome extension is a separate step, described in [extension/README.md](extension/README.md).
 The code ships with a placeholder Google client ID, so Gmail scanning does nothing until you create
 your own. Pasting a mail on the Teach page and everything else works without it.
 
+## Demo with made-up mail
+A read-only copy of the app with invented mail is at
+https://cherukurihanvithvarma-design.github.io/due-check/ so you can look around without installing
+anything. It shows the real server's answers, saved to a file, so ticking, marking done and starring
+work until you reload, but pasting your own mail and Gmail scanning need the real app. To make the
+demo data again, run `npm run demo-data` (it uses its own database), then `npm run build:demo` in
+`client`.
+
 ## Test
 ```bash
-cd server
 npm test
 ```
 The tests use their own database, `assignment_tracker_test`, and need MongoDB running.
