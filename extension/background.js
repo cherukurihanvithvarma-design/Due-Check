@@ -136,7 +136,12 @@ async function reportPeriod(range, counts) {
   const open = important.filter((mail) => ['high', 'medium'].includes(mail.severity.level));
 
   const day = (seconds) => new Date(seconds * 1000).toLocaleDateString('en-CA'); // yyyy-mm-dd
-  await chrome.tabs.create({ url: `${APP}/?from=${day(range.after)}&to=${day(range.before - 1)}` });
+  // The page opens in the tab you were using, so the browser's back arrow returns you to it.
+  // A tab opened fresh has no history to go back to.
+  const url = `${APP}/?from=${day(range.after)}&to=${day(range.before - 1)}`;
+  const [current] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  if (current?.id !== undefined) await chrome.tabs.update(current.id, { url });
+  else await chrome.tabs.create({ url });
   // Opening the tab closes the popup, so the answer is also a notification.
   chrome.notifications.create({
     type: 'basic',
