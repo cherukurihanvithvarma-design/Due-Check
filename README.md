@@ -144,13 +144,13 @@ or a meeting, for mail that matters) with a countdown, opens the tracker, and st
 only new mail, one month, or between two dates. The button is greyed out here because this copy
 has no Google setup.
 
-![Extension popup](docs/screenshots/extension-popup.png)
+![Extension popup](docs/screenshots/extension-popup-frigga.png)
 
 **The website** lists everything the extension scans and everything you paste, with the mail that
 needs you on top and a countdown on each one. This one is from the real app, with the pre-intimation
 check open.
 
-![Flagged list](docs/screenshots/flagged.png)
+![Flagged list](docs/screenshots/flagged-list.png)
 
 **A single mail** (from the demo, so it has the demo banner at the bottom) shows why it was flagged, the deadline or meeting time, a to-do list and the details
 you can correct.
