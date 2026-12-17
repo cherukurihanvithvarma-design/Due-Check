@@ -10,8 +10,10 @@ mail you tell it matters.
   deadline, link and key lines, and you can correct any of them. Then say whether mail like this
   matters to you.
 - **Flagged:** the mails that need you are on top, each with the reason. Everything else waits below.
-- **Learns from you:** mail similar to what you taught ranks higher, and more so the more often you
-  taught it.
+- **Smart on its own, and you can teach it:** every scan flags mail by its own rules and models. If
+  it ever misses a mail that matters, paste that mail on the Teach page from the sender and switch
+  on "matters to me". From then on, mail from that sender and mail like it is flagged in the regular
+  scans. The more often you teach it, the higher such mail ranks.
 - **Meetings:** a mail with a meeting link gets the time to join, and the link shows as expired once
   the session is over. The app does not open the link; it goes by the time written in the mail.
 - **Checklist:** each mail has a to-do list, and you can mark it done, mark it important, or delete it.
@@ -51,6 +53,11 @@ any other host name.
    and from "Mark important" and "Not important".
 4. **Seriousness** adds up the kind, the deadline, words like "mandatory", the likeness to taught
    mail and the importance score (`severity.js`). It is worked out again every time you look.
+
+**Teaching fixes a miss.** When a scan does not flag a mail you needed, paste it on the Teach page
+and mark it as mattering. Its sender and wording are kept, so the next mail like it is picked up by
+the kind check, the importance model and the "like what you taught" ranking, without any change to
+the code.
 
 When the server starts, it reads the deadline again for scanned mail you have not edited, so an
 improved reader also fixes mail saved earlier.
