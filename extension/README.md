@@ -4,6 +4,9 @@ Keep the app's server and web app running while you use it.
 
 The popup shows what is due next. If the app is not running it says so.
 
+**Gmail scanning needs a one-time Google setup**, described below under "Scan Gmail". Until it is done,
+the Scan Gmail button stays greyed out. Sending selected text and the reminders work without it.
+
 ## Load it
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. Click **Load unpacked** and choose this `extension` folder.

@@ -146,6 +146,9 @@ button is greyed out and the popup says so.)
 
 ![Extension popup](docs/screenshots/extension-popup-scan.png)
 
+> **Gmail scanning needs a one-time Google setup**, described in [extension/README.md](extension/README.md).
+> Until it is done, the Scan Gmail button stays greyed out. Everything else in the popup works.
+
 **The website** lists everything the extension scans and everything you paste, with the mail that
 needs you on top and a countdown on each one. This one is from the real app, with the pre-intimation
 check open.
