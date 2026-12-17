@@ -19,6 +19,20 @@ describe('popup summary', () => {
     assert.equal(next.title, 'Placement drive');
   });
 
+  it('counts a meeting time as something due', () => {
+    const meeting = { ...mail(null), meeting: { at: new Date(now + 3 * 3_600_000).toISOString() } };
+    const next = describeNext([mail(30), meeting], now);
+
+    assert.equal(next.countdown, '3h 0m left');
+  });
+
+  it('skips mail that is not important', () => {
+    const advert = { ...mail(2), severity: { level: 'low' } };
+    const flagged = { ...mail(40), severity: { level: 'high' } };
+
+    assert.equal(describeNext([advert, flagged], now).countdown, '1d 16h left');
+  });
+
   it('says so when nothing is due', () => {
     assert.equal(describeNext([mail(5, true)], now).title, 'Nothing due');
   });

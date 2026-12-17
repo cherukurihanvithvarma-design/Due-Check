@@ -1,5 +1,5 @@
 {
-  "name": "assignment-tracker-server",
+  "name": "due-check-server",
   "version": "1.0.0",
   "private": true,
   "type": "module",

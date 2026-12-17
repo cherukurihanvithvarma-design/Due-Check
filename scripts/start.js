@@ -17,8 +17,14 @@ const running = parts.map(({ name, folder, command }) => {
   return child;
 });
 
+/** Stops a program and everything it started. On Windows, kill() alone leaves the inner program running. */
+function stop(child) {
+  if (process.platform === 'win32') spawn('taskkill', ['/pid', String(child.pid), '/T', '/F']);
+  else child.kill();
+}
+
 function stopAll() {
-  running.forEach((child) => child.kill());
+  running.forEach(stop);
   setTimeout(() => process.exit(0), 500);
 }
 

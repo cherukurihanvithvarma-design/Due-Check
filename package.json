@@ -8,7 +8,8 @@
     "setup": "npm --prefix server install && npm --prefix client install",
     "start": "node scripts/start.js",
     "test": "npm --prefix server test",
-    "demo-data": "npm --prefix server run demo-data"
+    "demo-data": "npm --prefix server run demo-data",
+    "publish-demo": "node scripts/publishDemo.js"
   },
   "engines": {
     "node": ">=22.9"

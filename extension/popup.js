@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 // Until a real client ID is put in the manifest, Gmail scanning cannot work.
 const gmailReady = !chrome.runtime.getManifest().oauth2.client_id.startsWith('YOUR_CLIENT_ID');
 
-/** Show the next deadline, or how to start the app if it is not running. */
+/** Show the next deadline or meeting, or how to start the app if it is not running. */
 async function refresh() {
   let mails;
   try {

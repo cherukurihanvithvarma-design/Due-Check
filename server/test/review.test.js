@@ -30,6 +30,7 @@ describe('deadlines', () => {
     ['"due to" is not a deadline', 'Due to Christmas, we reopen on 26 December.', null],
     ['a posting date', 'Posted by HR on 14 December 2026.', null],
     ['the submit date beats the interview date', 'Interview on 18 December. Submit your portfolio by 15 December.', '12/15 23:59'],
+    ['"interview is on" a date', 'Your technical interview is on 18 December 2026 at 11:00 AM.', '12/18 11:00'],
     ['a promise to get back', 'We will get back to you within 3 days.', null],
   ];
   for (const [name, text, expected] of cases) it(name, () => assert.equal(deadline(text), expected));

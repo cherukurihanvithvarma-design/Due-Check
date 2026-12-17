@@ -63,21 +63,26 @@ When the server starts, it reads the deadline again for scanned mail you have no
 improved reader also fixes mail saved earlier.
 
 ## Setup
-You need Node.js 22.9 or newer and MongoDB running on your computer. Then, from any terminal:
+You need two things on your computer:
+- **Node.js 22.9 or newer** (https://nodejs.org).
+- **MongoDB running locally.** Install MongoDB Community Server from https://www.mongodb.com/try/download/community
+  and start it, or run it with Docker: `docker run -d -p 27017:27017 mongo`.
+
+Then, from any terminal:
 
 ```bash
 git clone https://github.com/cherukurihanvithvarma-design/due-check.git
 cd due-check
 npm run setup
 ```
-`npm run setup` installs everything for the server and the web app.
+`npm run setup` installs what the server and the web app need.
 
 ## Run
 ```bash
 npm start
 ```
-This starts the server and the web app together. Press Ctrl+C once to stop both. When both are
-ready, open http://localhost:5173.
+This starts the server and the web app together. Press Ctrl+C once to stop both. When both say they
+are ready, open http://localhost:5173 in your browser.
 
 If you prefer two terminals, run `npm start` inside `server` and `npm run dev` inside `client`.
 
@@ -90,12 +95,20 @@ The code ships with a placeholder Google client ID, so Gmail scanning does nothi
 your own. Pasting a mail on the Teach page and everything else works without it.
 
 ## Demo with made-up mail
-A read-only copy of the app with invented mail is at
-https://cherukurihanvithvarma-design.github.io/due-check/ so you can look around without installing
-anything. It shows the real server's answers, saved to a file, so ticking, marking done and starring
-work until you reload, but pasting your own mail and Gmail scanning need the real app. To make the
-demo data again, run `npm run demo-data` (it uses its own database), then `npm run build:demo` in
-`client`.
+Want to look around without installing anything? There is a read-only copy of the app with invented
+mail at https://cherukurihanvithvarma-design.github.io/due-check/
+
+It shows what the real server answered for that made-up mail, saved in a file. You can tick, mark
+done and star, and it all resets when you reload. Pasting your own mail and scanning Gmail need the
+real app. Two small things to know: it shows times in your own time zone, and the page loads its font
+from Google Fonts.
+
+If you change the app and want to refresh the demo:
+1. `npm run demo-data` makes new made-up mail using its own database and rewrites
+   `client/src/demo/snapshot.json`. The dates are counted from today, so that file changes every
+   time you run it.
+2. `npm run publish-demo` builds the demo and puts it on the `gh-pages` branch, which is what GitHub
+   Pages shows. Only run it when you mean to publish.
 
 ## Test
 ```bash
@@ -126,14 +139,16 @@ Errors have one shape: `{ "error": { "message": "...", "details": {} } }`, with 
 ## Screenshots
 All the mail shown is made up.
 
-**The Chrome extension** sits in the browser toolbar. Its popup shows the most urgent mail and the
-countdown, opens the tracker, and starts a scan of Gmail: only new mail, one month, or between two
-dates.
+**The Chrome extension** sits in the browser toolbar. Its popup shows what is due next (a deadline
+or a meeting, for mail that matters) with a countdown, opens the tracker, and starts a Gmail scan:
+only new mail, one month, or between two dates. The button is greyed out here because this copy
+has no Google setup.
 
 ![Extension popup](docs/screenshots/extension-popup.png)
 
 **The website** lists everything the extension scans and everything you paste, with the mail that
-needs you on top, the reason for each, and a countdown.
+needs you on top and a countdown on each one. These two pictures are from the demo, so they have the
+demo banner at the bottom.
 
 ![Flagged list](docs/screenshots/flagged.png)
 
@@ -173,8 +188,11 @@ Reviews of the current version:
 The issues, why they mattered and the fixes are in [docs/code0-review.md](docs/code0-review.md).
 Code0 read the code and did not run it. The tests for its findings are in
 `server/test/review.test.js`, and the scan loop is tested in `scan.test.js`, `gmail.test.js` and
-`period.test.js`. I did not change these: a time with no am or pm is read as written, all times use
-the computer's time zone, and a company name in a news headline can still get the company label.
+`period.test.js`.
+
+A few things Code0 pointed out are left as they are, on purpose. A time with no am or pm is read as
+written, every time uses the computer's time zone, and a company name in a news headline can still
+get the company label. They are listed under "Known limitations".
 
 ## Pre-intimation check
 On the Flagged page, type a sentence such as "I will get a mail from Accenture in the next 10 days".
@@ -255,18 +273,24 @@ starter examples from the code. What the app learns from your mail stays in your
   open the wrong inbox.
 
 **The app and the date view**
-- Running it needs Node, MongoDB and two terminals. There is no installer, and the extension
-  expects ports 4000 and 5173.
+- Running it needs Node and MongoDB. There is no installer, and the extension expects ports 4000
+  and 5173.
+- The database is still called `assignment_tracker`, from version 1. Renaming it would hide the mail
+  already saved, so it was left alone.
+- On Windows, if `npm start` stops early (for example because MongoDB is not running), check that
+  nothing is left on ports 4000 or 5173 before starting again.
 - The list shows up to 2,000 mails (1,000 for a date range), with no paging or text search.
 - The date view lists newest first, so an urgent older mail can sit below a newer one.
 - A month scanned only in part counts as scanned. From 1,000 mails, the check for unscanned months
   is skipped.
 - A mail pasted by hand is dated the day it was pasted.
+- In the demo, times are shown in the visitor's time zone, so "3:00 PM" can read differently for
+  someone outside India.
 - The first automatic check after a pre-intimation check is set looks at the last day only, so older
   mail needs a month scan.
 - A month or date scan replaces the tab you are on, so save any work there first.
 
 **Testing**
 - Automated tests cover the server, the extension's logic and its scan loop (run against a pretend
-  Chrome and Gmail). I checked the screens by hand. The scan has not been tried in a real Chrome by
-  an independent tester.
+  Chrome and Gmail). I checked the screens by hand, on the real app and on the demo. The scan has
+  not been tried in a real Chrome by an independent tester.

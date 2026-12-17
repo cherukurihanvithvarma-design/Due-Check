@@ -21,7 +21,7 @@ const SCANNED = [
   },
   {
     gmailId: 'demo1', from: 'Training Cell', receivedAt: ago(5),
-    text: `Subject: Mandatory resume workshop\nAll 2027 batch students must attend the resume workshop on ${when(30)} at 3:00 PM.\nJoin: https://meet.google.com/abc-defg-hij`,
+    text: `Subject: Mandatory resume workshop\nAll 2027 batch students must attend the resume workshop on ${when(78)} at 3:00 PM.\nJoin: https://meet.google.com/abc-defg-hij`,
   },
   {
     gmailId: 'demo2', from: 'Sample Cloud Careers', receivedAt: ago(8),
@@ -29,7 +29,7 @@ const SCANNED = [
   },
   {
     gmailId: 'demo3', from: 'Career Centre', receivedAt: ago(3),
-    text: `Subject: Interview invitation\nYou have been shortlisted. Your technical interview is on ${when(20)} at 11:00 AM.\nReport to the placement office.`,
+    text: `Subject: Interview invitation\nYou have been shortlisted. Your technical interview is on ${when(100)} at 11:00 AM.\nReport to the placement office.`,
   },
   {
     gmailId: 'demo4', from: 'Examination Cell', receivedAt: ago(26),
@@ -53,7 +53,8 @@ const SCANNED = [
   },
 ];
 
-// Mails you "taught", so the demo shows mail ranking higher when it is like one you kept.
+// A mail you "taught" that has already passed, so it shows as missed. It also makes the demo mail
+// from the same sender rank higher, as a real taught mail would.
 const TAUGHT = [
   {
     title: 'Aptitude test link', from: 'Training Cell', category: 'Placement', important: true,

@@ -33,7 +33,7 @@ const afterCue = (cue) => new RegExp(String.raw`\b(?:${cue})\b[^\n\d]{0,30}?\n?\
 const DEADLINE_WORDS = String.raw`deadline|last date|due(?!\s+to\b)|on or before|latest by`;
 const SENDING_WORDS = 'submit|send|complete|apply|register|fill|upload|confirm|share|return|pay';
 const LIMIT_WORDS = 'by|before|till|until';
-const EVENT_WORDS = 'scheduled on|scheduled for|held on|exam on|test on|interview on';
+const EVENT_WORDS = 'scheduled on|scheduled for|held on|(?:exam|test|interview)(?: is| will be)?(?: held)? on';
 
 // Tried in order. Words that announce a deadline beat looser ones, and the date of an exam or an
 // interview comes after anything that has to be sent in first.
