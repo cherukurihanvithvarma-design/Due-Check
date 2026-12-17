@@ -23,6 +23,8 @@ function view(mail, { taught, model }, watches) {
   const score = importanceScore(model, mail.text, mail.from);
   const meeting = findMeeting(mail.text, mail.receivedAt ?? mail.createdAt);
   const expected = expectedName(watches, mail);
+  const arrived = { ...mail.toObject(), meeting, expected, seen: false, done: false };
+  const levelWhenArrived = severity(arrived, mail.receivedAt ?? mail.createdAt, { related, score }).level;
   return {
     ...mail.toObject(),
     expected,
@@ -31,9 +33,7 @@ function view(mail, { taught, model }, watches) {
     highlights: findHighlights(mail.text),
     related,
     // Whether it was important when it arrived, however late you look and even if it has passed.
-    mattered: ['high', 'medium'].includes(
-      severity({ ...mail.toObject(), meeting, expected, seen: false, done: false }, mail.receivedAt ?? mail.createdAt, { related, score }).level,
-    ),
+    mattered: ['high', 'medium'].includes(levelWhenArrived),
     severity: severity({ ...mail.toObject(), meeting, expected }, new Date(), { related, score }),
   };
 }
@@ -59,7 +59,8 @@ export async function listMails(req, res) {
   const mails = found.map((mail) => view(mail, learned, watches)).map(({ text, ...summary }) => summary);
   // Most serious first; then the one most like what you taught; then the nearest deadline.
   // A session that has ended goes after everything still open.
-  const due = (mail) => (mail.severity.ended ? 8.64e15 : new Date(mail.deadline ?? mail.meeting?.at ?? 8.64e15).getTime());
+  const LAST = 8.64e15; // the latest date a JavaScript Date can hold
+  const due = (mail) => (mail.severity.ended ? LAST : new Date(mail.deadline ?? mail.meeting?.at ?? LAST).getTime());
   mails.sort(
     (a, b) =>
       RANK[a.severity.level] - RANK[b.severity.level] || b.related.count - a.related.count || due(a) - due(b) || 0,

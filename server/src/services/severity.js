@@ -1,17 +1,58 @@
 import { CATEGORIES } from './categories.js';
+import { anyOf } from './phrases.js';
 import { isJobBoard, isRecruiting, isUrgent } from './organisation.js';
 
-const PRESSING = /\b(mandatory|compulsory|urgent|immediately|last date|final (?:call|reminder)|without fail|strictly)\b/i;
+const PRESSING = anyOf(
+  ['mandatory', 'compulsory', 'urgent', 'immediately', 'last date', 'final (?:call|reminder)', 'without fail', 'strictly'],
+  'both',
+);
 
 // Automated alerts, sign-in codes and adverts. They stay at the bottom unless you say otherwise.
-const ROUTINE =
-  /\bviewed your profile|new invitations?|recently posted|just posted|you may know|and \d+ more jobs|others? (?:are|is) hiring|are hiring interns|hired near you|(?:verification|security|single-use) code|security alert|verify your email|email id verification|reset password|terms of service|policy reminder|shared some google account|memories from|\d+% off|coupon|best deal|exclusive deal|cyber (?:week|monday)|black friday|masterclass|webinar/i;
+const ROUTINE = anyOf([
+  String.raw`\bviewed your profile`, // not "reviewed your profile"
+  'new invitations?',
+  'recently posted',
+  'just posted',
+  'you may know',
+  'and \\d+ more jobs',
+  'others? (?:are|is) hiring',
+  'are hiring interns',
+  'hired near you',
+  '(?:verification|security|single-use) code',
+  'security alert',
+  'verify your email',
+  'email id verification',
+  'reset password',
+  'terms of service',
+  'policy reminder',
+  'shared some google account',
+  'memories from',
+  '\\d+% off',
+  'coupon',
+  'best deal',
+  'exclusive deal',
+  'cyber (?:week|monday)',
+  'black friday',
+  'masterclass',
+  'webinar',
+]);
+
 // Without a date, a mail is flagged only if its opening says something like this.
-const NEEDS_YOU = /shortlisted|you (?:have been|are) selected|interview|offer letter|job offer|post[- ]offer|hall ticket|report (?:to|at) (?:the )?(?:venue|centre|center|campus|hall|office|lab)|mandatory/i;
+const NEEDS_YOU = anyOf([
+  'shortlisted',
+  'you (?:have been|are) selected',
+  'interview',
+  'offer letter',
+  'job offer',
+  'post[- ]offer',
+  'hall ticket',
+  'report (?:to|at) (?:the )?(?:venue|centre|center|campus|hall|office|lab)',
+  'mandatory',
+]);
 const FRESH = 14 * 24 * 3_600_000; // older mail is no longer waited on
 const URGENT_FOR = 3 * 24 * 3_600_000; // "immediately" means little after a few days
 // Sales and webinars stay adverts even when they carry a joining link.
-const PROMOTION = /\d+% off|coupon|black friday|cyber (?:week|monday)|masterclass|webinar/i;
+const PROMOTION = anyOf(['\\d+% off', 'coupon', 'black friday', 'cyber (?:week|monday)', 'masterclass', 'webinar']);
 // Mail like this is never written off as routine, whatever else it mentions.
 const ADMITS_YOU = /hall ticket|admit card/i; // looked for in the opening too
 const NEVER_ROUTINE = /hall ticket|admit card|shortlisted|offer letter|interview invitation|mandatory|compulsory/i;

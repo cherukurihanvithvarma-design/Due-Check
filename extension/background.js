@@ -103,15 +103,17 @@ function notify(flagged) {
   const [first] = [...flagged].sort((a, b) => Number(Boolean(b.severity.urgent)) - Number(Boolean(a.severity.urgent)));
   const urgent = Boolean(first.severity.urgent);
   const one = flagged.length === 1;
-  chrome.notifications.create({
-    type: 'basic',
-    iconUrl: 'icon.png',
-    title: urgent
-      ? `Act now: ${first.from || first.category}`
-      : one ? `${first.expected ? 'The mail you expected' : 'Flagged'}: ${first.from || first.category}` : `${flagged.length} new mails need you`,
-    requireInteraction: urgent,
-    message: one || urgent ? [first.title, slotOf(first)].filter(Boolean).join('\n') : flagged.slice(0, 3).map((mail) => `${mail.from}: ${mail.title}`).join('\n'),
-  });
+  const sender = first.from || first.category;
+
+  let title = `${flagged.length} new mails need you`;
+  if (urgent) title = `Act now: ${sender}`;
+  else if (one) title = `${first.expected ? 'The mail you expected' : 'Flagged'}: ${sender}`;
+
+  const message = one || urgent
+    ? [first.title, slotOf(first)].filter(Boolean).join('\n')
+    : flagged.slice(0, 3).map((mail) => `${mail.from}: ${mail.title}`).join('\n');
+
+  chrome.notifications.create({ type: 'basic', iconUrl: 'icon.png', title, message, requireInteraction: urgent });
 }
 
 /** An automatic scan has no popup to report to, so a failure is marked on the icon. */
@@ -152,11 +154,13 @@ async function reportPeriod(range, counts) {
   if (current?.id !== undefined) await chrome.tabs.update(current.id, { url });
   else await chrome.tabs.create({ url });
   // Opening the tab closes the popup, so the answer is also a notification.
+  const names = open.slice(0, 3).map((mail) => mail.title).join(', ');
+  const stillOpen = open.length === 0 ? 'None of them is still open.' : `Still open: ${names}`;
   chrome.notifications.create({
     type: 'basic',
     iconUrl: 'icon.png',
     title: `${important.length} important of ${listed.length} mails in these dates`,
-    message: open.length === 0 ? 'None of them is still open.' : `Still open: ${open.slice(0, 3).map((mail) => mail.title).join(', ')}`,
+    message: stillOpen,
   });
   return { ...counts, total: listed.length, important: important.length };
 }

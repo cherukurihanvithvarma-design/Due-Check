@@ -13,36 +13,52 @@ const MARKS = /\d\s*(?:%|points?|marks?)$/i;
 const HALF_YEAR = 182 * 24 * 3_600_000;
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july',
   'august', 'september', 'october', 'november', 'december'];
+// A month as written: "dec", "december", "sept".
 const MONTH = `(?:sept|${MONTHS.map((m) => `${m.slice(0, 3)}(?:${m.slice(3)})?`).join('|')})`;
-const ORDINAL = '(?:st|nd|rd|th)?';
+const ORDINAL = '(?:st|nd|rd|th)?'; // the "th" in 20th
 
-const DATE =
-  String.raw`(?:(?<day>\d{1,2})${ORDINAL}[\s-]+(?<month>${MONTH})\b[,-]?(?:\s*(?<year>\d{4}))?` +
-  String.raw`|(?<month2>${MONTH})[.,]?\s+(?<day2>\d{1,2})${ORDINAL}\b,?(?:\s*(?<year2>\d{4}))?` +
-  String.raw`|(?<iso>\d{4}-\d{2}-\d{2})` +
-  String.raw`|(?<first>\d{1,2})[/.-](?<second>\d{1,2})[/.-](?<year3>\d{4}))`;
+// The ways a date is written. Each shape has its own group names, so readDate can tell them apart.
+const DAY_MONTH_YEAR = String.raw`(?<day>\d{1,2})${ORDINAL}[\s-]+(?<month>${MONTH})\b[,-]?(?:\s*(?<year>\d{4}))?`; // 20 December 2026
+const MONTH_DAY_YEAR = String.raw`(?<month2>${MONTH})[.,]?\s+(?<day2>\d{1,2})${ORDINAL}\b,?(?:\s*(?<year2>\d{4}))?`; // Dec. 20, 2026
+const ISO_DATE = String.raw`(?<iso>\d{4}-\d{2}-\d{2})`; // 2026-12-20
+const NUMERIC_DATE = String.raw`(?<first>\d{1,2})[/.-](?<second>\d{1,2})[/.-](?<year3>\d{4})`; // 20/12/2026
+const DATE = `(?:${DAY_MONTH_YEAR}|${MONTH_DAY_YEAR}|${ISO_DATE}|${NUMERIC_DATE})`;
+
+// "5 PM on" written before the date: "Deadline: 5 PM on 20 December".
 const TIME_FIRST = String.raw`(?:(?<before>\d{1,2}(?::\d{2})?\s*[ap]\.?m\.?)\s*(?:on\s+|,\s*)?)?`;
+
+/** A cue word, a few characters, then a date: "deadline: 20 December". */
 const afterCue = (cue) => new RegExp(String.raw`\b(?:${cue})\b[^\n\d]{0,30}?\n?\s*${TIME_FIRST}${DATE}`, 'i');
 
-// Tried in order: words that clearly announce a deadline beat looser ones, and the date of an
-// exam or interview comes last, after anything that has to be sent in first.
+const DEADLINE_WORDS = String.raw`deadline|last date|due(?!\s+to\b)|on or before|latest by`;
+const SENDING_WORDS = 'submit|send|complete|apply|register|fill|upload|confirm|share|return|pay';
+const LIMIT_WORDS = 'by|before|till|until';
+const EVENT_WORDS = 'scheduled on|scheduled for|held on|exam on|test on|interview on';
+
+// Tried in order. Words that announce a deadline beat looser ones, and the date of an exam or an
+// interview comes after anything that has to be sent in first.
 const DATE_PATTERNS = [
-  afterCue(String.raw`deadline|last date|due(?!\s+to\b)|on or before|latest by`),
-  // "Submit your form by" is a deadline; "results by" is not, so it waits its turn below.
-  afterCue(String.raw`(?:submit|send|complete|apply|register|fill|upload|confirm|share|return|pay)\w*\b[^.\n\d]{0,60}?\b(?:by|before|till|until)`),
-  afterCue('scheduled on|scheduled for|held on|exam on|test on|interview on'),
-  afterCue('by|before|till|until'),
+  afterCue(DEADLINE_WORDS),
+  // "Submit your form by" is a deadline; "results by" is not, so it waits for its turn below.
+  afterCue(String.raw`(?:${SENDING_WORDS})\w*\b[^.\n\d]{0,60}?\b(?:${LIMIT_WORDS})`),
+  afterCue(EVENT_WORDS),
+  afterCue(LIMIT_WORDS),
 ];
+
 // An event over several days, such as "18-20 December 2026". It is over after the last day.
+const DAY_RANGE_START = String.raw`\b\d{1,2}${ORDINAL}\s*(?:-|–|—|to)\s*`;
 const DAYS = new RegExp(
-  String.raw`\b\d{1,2}${ORDINAL}\s*(?:-|–|—|to)\s*(?<day>\d{1,2})${ORDINAL}[\s-]+(?<month>${MONTH})\b,?(?:\s*(?<year>\d{4}))?`,
+  String.raw`${DAY_RANGE_START}(?<day>\d{1,2})${ORDINAL}[\s-]+(?<month>${MONTH})\b,?(?:\s*(?<year>\d{4}))?`,
   'i',
 );
+
 // Sentences about answering, or about when something was posted, do not set a deadline.
-const ABOUT_REPLYING = /\b(?:reply|respond|rsvp|get back to you|confirm (?:you|your|receipt|participation|attendance))\b/i;
+const REPLY_WORDS = 'reply|respond|rsvp|get back to you|confirm (?:you|your|receipt|participation|attendance)';
+const ABOUT_REPLYING = new RegExp(String.raw`\b(?:${REPLY_WORDS})\b`, 'i');
 const ABOUT_THE_WORK = /\b(?:submit|submission|solution|assignment|resume|résumé|cv|documents?|form)\b/i;
 // "Posted by HR on 14 December": only this phrase is removed, not the rest of the sentence.
-const POSTED_ON = new RegExp(String.raw`\b(?:posted|published|shared|updated|sent)(?:\s+by\s+[\w ]{1,30}?)?\s+on\s+${DATE}`, 'gi');
+const POSTED_WORDS = 'posted|published|shared|updated|sent';
+const POSTED_ON = new RegExp(String.raw`\b(?:${POSTED_WORDS})(?:\s+by\s+[\w ]{1,30}?)?\s+on\s+${DATE}`, 'gi');
 
 export function parseEmail(text, receivedAt = new Date()) {
   return {
@@ -204,21 +220,30 @@ function readDate(text, match, receivedAt) {
   return date.toISOString();
 }
 
+/** Turns "5" with "pm" into 17. Without am or pm, the hour is left as written. */
+function to24Hours(hour, half) {
+  if (!half) return Number(hour);
+  return (Number(hour) % 12) + (half.toLowerCase().startsWith('p') ? 12 : 0);
+}
+
 /** Reads "at 5pm", "5:30 PM" or "17:00" written straight after a date. */
 function findTime(after) {
   const time = after.match(/^[\s,]*(?:at\s+|by\s+)?(\d{1,2})(?::(\d{2}))?\s*([ap]\.?m\.?)?/i);
   if (!time || (!time[2] && !time[3])) return { hours: 23, minutes: 59 };
-
-  let hours = Number(time[1]);
-  if (time[3]) hours = (hours % 12) + (time[3].toLowerCase().startsWith('p') ? 12 : 0);
-  return { hours, minutes: Number(time[2] ?? 0) };
+  return { hours: to24Hours(time[1], time[3]), minutes: Number(time[2] ?? 0) };
 }
 
 const MEETING_HOST = /meet\.google\.com|zoom\.us\/|teams\.(?:microsoft|live)\.com|webex\.com|gotomeet/i;
-const CLOCK = /\b(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\b|\b([01]?\d|2[0-3]):([0-5]\d)\b/i;
+const CLOCK_WITH_AM_PM = /\b(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\b/i;
+const CLOCK_24_HOUR = /\b([01]?\d|2[0-3]):([0-5]\d)\b/i;
 
 // A time slot such as "6:30 PM to 7:30 PM" or "between 6:30 and 8:30".
-const SLOT = /\b(\d{1,2})(?::(\d{2}))?\s*([ap]\.?m\.?)?\s*(?:to|and|till|-|–|—)\s*(\d{1,2})(?::(\d{2}))?\s*([ap]\.?m\b\.?)?/gi;
+// Each end has an hour, optional minutes and an optional am or pm.
+const SLOT_END = String.raw`(\d{1,2})(?::(\d{2}))?\s*`;
+const SLOT = new RegExp(
+  String.raw`\b${SLOT_END}([ap]\.?m\.?)?\s*(?:to|and|till|-|–|—)\s*${SLOT_END}([ap]\.?m\b\.?)?`,
+  'gi',
+);
 
 /** A meeting to join: its link and, if the mail says, when it starts and ends. Null for other mail. */
 export function findMeeting(text, receivedAt = new Date()) {
@@ -228,20 +253,24 @@ export function findMeeting(text, receivedAt = new Date()) {
   return link ? { link, ...findMeetingTime(text, receivedAt) } : null;
 }
 
+/** "6:30 to 8:30" as [hour, minute] pairs for the start and the end, or null. */
 function findSlot(text) {
   // A plain "10-12" is not a time: one side needs minutes or am/pm.
   const slot = [...text.matchAll(SLOT)].find((match) => match[2] || match[3] || match[5] || match[6]);
   if (!slot) return null;
-  // Only a "morning" beside the times counts, and never the greeting.
-  const calm = text.replace(/good morning/gi, (greeting) => ' '.repeat(greeting.length));
-  const morning = /\bmorning\b/i.test(calm.slice(Math.max(0, slot.index - 40), slot.index + slot[0].length + 20));
+
+  // Only a "morning" beside the times counts, and never the greeting "Good morning".
+  const withoutGreeting = text.replace(/good morning/gi, (greeting) => ' '.repeat(greeting.length));
+  const nearby = withoutGreeting.slice(Math.max(0, slot.index - 40), slot.index + slot[0].length + 20);
+  const morning = /\bmorning\b/i.test(nearby);
+
   const [, fromHour, fromMinute, fromHalf, toHour, toMinute, toHalf] = slot;
   const clock = (hour, minute, half) => {
-    let hours = Number(hour);
-    if (half) hours = (hours % 12) + (half.toLowerCase().startsWith('p') ? 12 : 0);
-    else if (hours < 8 && !morning) hours += 12; // with no am or pm, a low hour means the evening
+    let hours = to24Hours(hour, half);
+    if (!half && hours < 8 && !morning) hours += 12; // with no am or pm, a low hour means the evening
     return [hours, Number(minute ?? 0)];
   };
+  // One "pm" at either end applies to both.
   const start = clock(fromHour, fromMinute, fromHalf ?? toHalf);
   const end = clock(toHour, toMinute, toHalf ?? fromHalf);
   // "6:30 to 8:30": the end is in the same half of the day as the start.
@@ -249,30 +278,46 @@ function findSlot(text) {
   return { start, end };
 }
 
+/** The first clock time in the text. "6 PM" says more than a bare "8:00", so it comes first. */
+function findClock(text) {
+  const withAmPm = text.match(CLOCK_WITH_AM_PM);
+  if (withAmPm) return [to24Hours(withAmPm[1], withAmPm[3]), Number(withAmPm[2] ?? 0)];
+  const plain = text.match(CLOCK_24_HOUR);
+  return plain ? [Number(plain[1]), Number(plain[2])] : null;
+}
+
+/**
+ * The day of a session. A daily invite may quote the day the course began, or mention an earlier
+ * class, so the session is on the first date that has not passed, otherwise the day of the mail.
+ */
+function sessionDay(text, dates, relative, receivedAt) {
+  const day = new Date(receivedAt);
+  const startOfToday = new Date(receivedAt).setHours(0, 0, 0, 0);
+  const coming = dates
+    .map((match) => readDate(text, match, receivedAt))
+    .find((date) => date && new Date(date) >= startOfToday);
+
+  if (coming) return new Date(coming);
+  if (dates.length === 0 && relative === 'tomorrow') day.setDate(day.getDate() + 1);
+  return day;
+}
+
 function findMeetingTime(text, receivedAt) {
   const plain = text.replace(/https?:\S+/g, '').replace(/\*/g, '');
   const dates = [...plain.matchAll(new RegExp(DATE, 'gi'))];
   const slot = findSlot(plain);
-  // "6 PM" says more than a bare "8:00", so it is preferred.
-  const clock = plain.match(/\b(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\b/i) ?? plain.match(CLOCK);
+  const clock = findClock(plain);
   const relative = plain.match(/\b(today|tonight|tomorrow)\b/i)?.[1].toLowerCase();
   if (dates.length === 0 && !slot && !clock && !relative) return { at: null, end: null };
 
-  let day = new Date(receivedAt);
-  // A daily invite may quote the day the course began, or mention an earlier class. The session
-  // is on the first date that has not passed, otherwise on the day the mail was sent.
-  const today = new Date(receivedAt).setHours(0, 0, 0, 0);
-  const coming = dates.map((match) => readDate(plain, match, receivedAt)).find((date) => date && new Date(date) >= today);
-  if (coming) day = new Date(coming);
-  else if (dates.length === 0 && relative === 'tomorrow') day.setDate(day.getDate() + 1);
+  const day = sessionDay(plain, dates, relative, receivedAt);
+  const onThatDay = ([hours, minutes]) => new Date(new Date(day).setHours(hours, minutes, 0, 0));
 
-  const on = ([hours, minutes]) => new Date(new Date(day).setHours(hours, minutes, 0, 0)).toISOString();
   if (slot) {
-    const end = new Date(on(slot.end));
-    if (end <= new Date(on(slot.start))) end.setDate(end.getDate() + 1); // it runs past midnight
-    return { at: on(slot.start), end: end.toISOString() };
+    const start = onThatDay(slot.start);
+    const end = onThatDay(slot.end);
+    if (end <= start) end.setDate(end.getDate() + 1); // it runs past midnight
+    return { at: start.toISOString(), end: end.toISOString() };
   }
-  if (!clock) return { at: on([23, 59]), end: null };
-  if (clock[3]) return { at: on([(Number(clock[1]) % 12) + (clock[3].toLowerCase() === 'p' ? 12 : 0), Number(clock[2] ?? 0)]), end: null };
-  return { at: on([Number(clock[4]), Number(clock[5])]), end: null };
+  return { at: onThatDay(clock ?? [23, 59]).toISOString(), end: null };
 }

@@ -27,23 +27,36 @@ function countdown(time, now) {
  * written in the mail. `hint` is shown when the pointer rests on it.
  */
 export function linkFlag(mail, now) {
-  const { meeting, deadline, link, done } = mail;
-  if (done) return null;
+  if (mail.done) return null;
+  if (mail.meeting) return meetingFlag(mail.meeting, now);
+  if (mail.deadline) return deadlineFlag(mail, now);
+  return null;
+}
 
-  if (meeting) {
-    if (!meeting.at) return { emoji: '🎥', label: 'Meeting link', hint: 'No time is written. Check the mail.', tone: 'calm' };
-    const starts = new Date(meeting.at).getTime();
-    const ends = meeting.end ? new Date(meeting.end).getTime() : starts + HOUR;
-    const slot = `${dayName(starts, now)}, ${clock(starts)}${meeting.end ? ` to ${clock(ends)}` : ''}`;
-    if (now > ends) return { emoji: '👻', label: `Expired (${slot})`, hint: 'This session is over', tone: 'gone', expired: true };
-    if (now >= starts) return { emoji: '🔴', label: `Live till ${clock(ends)}, jump in`, hint: slot, tone: 'hot' };
-    return { emoji: '🎥', label: slot, hint: `Starts in ${timeLeft(meeting.at, now).label.replace(' left', '')}`, tone: countdown(meeting.at, now).tone };
+function meetingFlag(meeting, now) {
+  if (!meeting.at) {
+    return { emoji: '🎥', label: 'Meeting link', hint: 'No time is written. Check the mail.', tone: 'calm' };
   }
+  const starts = new Date(meeting.at).getTime();
+  const ends = meeting.end ? new Date(meeting.end).getTime() : starts + HOUR;
+  const slot = `${dayName(starts, now)}, ${clock(starts)}${meeting.end ? ` to ${clock(ends)}` : ''}`;
 
-  if (!deadline) return null;
+  if (now > ends) {
+    return { emoji: '👻', label: `Expired (${slot})`, hint: 'This session is over', tone: 'gone', expired: true };
+  }
+  if (now >= starts) {
+    return { emoji: '🔴', label: `Live till ${clock(ends)}, jump in`, hint: slot, tone: 'hot' };
+  }
+  const startsIn = timeLeft(meeting.at, now).label.replace(' left', '');
+  return { emoji: '🎥', label: slot, hint: `Starts in ${startsIn}`, tone: countdown(meeting.at, now).tone };
+}
+
+function deadlineFlag({ deadline, link }, now) {
   const when = formatDate(deadline);
   const what = link ? 'Link' : 'Deadline';
-  if (new Date(deadline).getTime() < now) return { emoji: '👻', label: `${what} expired`, hint: `Closed ${when}`, tone: 'gone', expired: true };
+  if (new Date(deadline).getTime() < now) {
+    return { emoji: '👻', label: `${what} expired`, hint: `Closed ${when}`, tone: 'gone', expired: true };
+  }
   const { emoji, words, tone } = countdown(deadline, now);
   return { emoji, label: words, hint: `${what} live until ${when}`, tone };
 }

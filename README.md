@@ -1,26 +1,30 @@
 # Due Check
 
-A final-year student gets placement drives, shortlists, assessments, fee notices and event mail all
-in one inbox, and the ones with deadlines are easy to miss. Paste a mail into Due Check and it picks
-out the deadline and link, works out what kind of mail it is and how serious it is, and learns from
-the mail you keep.
+Final-year students get placement drives, shortlists, assessments, fee notices and event mail in one
+inbox, and the mails with deadlines are easy to miss. Due Check reads your mail, finds the deadline
+and the link, decides how important it is, and tells you before it is too late. It learns from the
+mail you tell it matters.
 
-## Features
-- **Teach:** paste a mail (header lines from Gmail are fine) to get its title, sender, deadline,
-  link and key lines, all correctable. Say whether mail like it matters to you.
-- **Flagged:** important mail is on top with the reason; ordinary mail waits below.
-- Mail like something you taught is ranked higher, more so the more often you taught it.
-- Text that is not a mail is rejected.
-- Meetings get their own flag with the time to join, and links are shown as expired once it passes
-  (judged by the time in the mail; the link itself is not opened).
-- Each mail links back to Gmail; this app is not a mail reader.
-- Checklist per mail, mark as done, mark important or not, delete.
-- Chrome extension: send selected mail text to the app, reminders as the deadlines of flagged mail near, and Gmail
-  scanning (new mail only, one month or between two dates), repeated every minute (needs the setup in [extension/README.md](extension/README.md)).
+## What it does
+- **Teach:** paste a mail (the header lines Gmail copies are fine). You get the title, sender,
+  deadline, link and key lines, and you can correct any of them. Then say whether mail like this
+  matters to you.
+- **Flagged:** the mails that need you are on top, each with the reason. Everything else waits below.
+- **Learns from you:** mail similar to what you taught ranks higher, and more so the more often you
+  taught it.
+- **Meetings:** a mail with a meeting link gets the time to join, and the link shows as expired once
+  the session is over. The app does not open the link; it goes by the time written in the mail.
+- **Checklist:** each mail has a to-do list, and you can mark it done, mark it important, or delete it.
+- **Pre-intimation check:** tell it "I will get a mail from Accenture in the next 10 days" and it
+  watches for that mail and notifies you when it arrives.
+- **Chrome extension:** sends selected text to the app, scans Gmail (new mail, one month, or between
+  two dates), checks every minute, and shows desktop notifications and reminders. It needs the setup
+  in [extension/README.md](extension/README.md).
+- Each mail links back to Gmail. The app is not a mail reader.
 
 ## Technologies
-MongoDB, Express 5, React 19, Node.js 22, Mongoose, React Router, Vite, plain CSS.
-Tests use `node:test` and Supertest. The extension uses Manifest V3 and the Gmail API.
+MongoDB, Express 5, React 19, Node.js 22, Mongoose, React Router, Vite and plain CSS. Tests use
+`node:test` and Supertest. The extension uses Manifest V3 and the Gmail API.
 
 ## Architecture
 ```
@@ -29,8 +33,8 @@ Chrome extension ──┐
 React app ─────────┘
 ```
 ```
-server/src/   routes → controller → model, with services (parser, classifier, importance, severity) and middleware
-server/test/  API, parser, flagging, reminder, popup and scan-loop tests (the scan loop runs against a pretend Chrome and Gmail)
+server/src/   routes → controller → model, plus services (parser, classifier, importance, severity)
+server/test/  API, parser, flagging, reminder, popup and scan-loop tests
 client/src/   pages, components, api (all requests), hooks, utils
 extension/    background worker, Gmail access, popup
 ```
@@ -38,32 +42,31 @@ The app has no login, so the server listens on `127.0.0.1` only and refuses requ
 any other host name.
 
 ## How it reads a mail
-1. **Facts** come from text rules (`emailParser.js`).
-2. **Kind** comes from a naive Bayes classifier written from scratch (`classifier.js`). It starts with
-   a few example sentences per kind and counts your kept mail three times as heavily. A close match to
-   a mail you already kept wins over the word statistics.
-3. **Importance** comes from a linear support vector machine, also written from scratch
-   (`importance.js`), so a mail can be flagged without any deadline. It learns from what you teach
-   and from "Mark important" / "Not important".
-4. **Seriousness** adds up the kind, the deadline, wording such as "mandatory", likeness to taught
-   mail and the importance model (`severity.js`). It is recalculated every time you look.
+1. **Facts** (title, sender, deadline, link) come from plain text rules in `emailParser.js`.
+2. **Kind** (placement, exam, event and so on) comes from a naive Bayes classifier written from
+   scratch in `classifier.js`. It starts with a few example sentences per kind and counts the mail
+   you kept three times as much. A close match to a kept mail wins over the word counts.
+3. **Importance** comes from a small linear support vector machine, also written from scratch in
+   `importance.js`. It lets a mail be flagged even with no deadline. It learns from what you teach
+   and from "Mark important" and "Not important".
+4. **Seriousness** adds up the kind, the deadline, words like "mandatory", the likeness to taught
+   mail and the importance score (`severity.js`). It is worked out again every time you look.
 
-When the server starts, it reads the deadline again for scanned mail you have not edited, so
-an improved reader also corrects mail saved earlier.
+When the server starts, it reads the deadline again for scanned mail you have not edited, so an
+improved reader also fixes mail saved earlier.
 
 ## Setup
 You need Node.js 22.9 or newer and MongoDB running on your computer.
 
 ```bash
-git clone <repository-url>
-cd assignment-tracker
+git clone https://github.com/cherukurihanvithvarma-design/due-check.git
+cd due-check
 cd server && npm install
 cd ../client && npm install
 ```
-Optional: copy `server/.env.example` to `server/.env` to use another MongoDB database. Keep the
-ports (4000 for the server, 5173 for the app): the web app, the extension and the server's CORS
-setting all expect them, so changing one means editing `client/vite.config.js` and
-`extension/api.js` too.
+To use a different MongoDB database, copy `server/.env.example` to `server/.env` and edit it. Do not
+change the ports (4000 for the server, 5173 for the app). The web app, the extension and the
+server's CORS setting all expect them.
 
 ## Run
 In one terminal:
@@ -78,16 +81,16 @@ npm run dev
 ```
 Open http://localhost:5173.
 
-The Chrome extension is a separate step: see [extension/README.md](extension/README.md). The code
-ships with a placeholder Google client ID, so Gmail scanning does nothing until you create your own;
-pasting a mail on the Teach page and everything else works without it.
+The Chrome extension is a separate step, described in [extension/README.md](extension/README.md).
+The code ships with a placeholder Google client ID, so Gmail scanning does nothing until you create
+your own. Pasting a mail on the Teach page and everything else works without it.
 
 ## Test
 ```bash
 cd server
 npm test
 ```
-The tests use a separate database, `assignment_tracker_test`, and need MongoDB running.
+The tests use their own database, `assignment_tracker_test`, and need MongoDB running.
 
 ## API
 | Method and path | Purpose |
@@ -117,129 +120,126 @@ The data shown is made up.
 | ![Ranked list](docs/screenshots/home.png) | ![Reading a mail](docs/screenshots/paste.png) |
 
 ## AI development experience (Code0)
-These reviews were done on the first version of the project, an assignment tracker
-(tag `v1-assignments`). The parser and the checklist and stale-edit checks carried over.
+I used Code0 to review the code and then checked each of its claims myself before changing anything.
+Where it was right I wrote a failing test first, then fixed the code. Where it was wrong or
+overstated, I left the code alone.
 
-| Task | What Code0 did | What was verified | Outcome |
+The first three tasks were on version 1 of the project, an assignment tracker (tag
+`v1-assignments`). The parser and the checklist and stale-edit checks carried over.
+
+| Task | What Code0 did | What I checked | Outcome |
 |---|---|---|---|
-| 1. Review the email parser | Explained it and gave example emails it would get wrong | Ran each example through the parser; all behaved as Code0 said, for example a "confirm within 2 days" sentence overrode the real due date | Fixed reply dates, numeric dates, stated times and marks in points, with new tests |
-| 2. Trace a checklist tick | Listed each step from the React click to MongoDB and back | Compared the server steps with the code. One wording was wrong: `localOnly` checks the requested host name, not who is calling | Used as a map of the request flow; no code change |
-| 3. Review the server | Found stale edits undoing ticks, junk accepted as keywords and no limits on mail data | Reproduced all three on a test database before changing anything | Added a single-item endpoint and a stale-edit check, both still used. The keyword feature was later removed |
+| 1. Review the email parser | Explained it and gave example mails it would get wrong | Ran each example through the parser. All behaved as Code0 said; a "confirm within 2 days" sentence overrode the real due date | Fixed reply dates, numeric dates, stated times and marks in points, with new tests |
+| 2. Trace a checklist tick | Listed each step from the React click to MongoDB and back | Compared the steps with the code. One was wrong: `localOnly` checks the requested host name, not who is calling | Used as a map of the request flow; no code change |
+| 3. Review the server | Found stale edits undoing ticks, junk accepted as keywords, and no limits on mail data | Reproduced all three on a test database first | Added a single-item endpoint and a stale-edit check. The keyword feature was later removed |
 
-## Code0 reviews of the current version
+Reviews of the current version:
 
-| Task | What Code0 did | What was verified | Outcome |
+| Task | What Code0 did | What I checked | Outcome |
 |---|---|---|---|
-| 4. Trace a Gmail scan | Listed each step from the popup to MongoDB and where it could fail | Checked the weak points against the code | One bad mail no longer stops a scan; clearer offline message; subject line kept |
-| 5. Review the flagging rules | Gave example mails flagged wrongly or missed | Turned the examples into tests, which failed before the fix | Adverts filtered before urgent and session rules; job boards matched as whole words; hall tickets and admit cards kept |
-| 6. Review date and time reading | Gave sentences that give the wrong date or session time | Turned the sentences into tests, which failed before the fix | More date forms read, false deadlines removed, session end times corrected |
-| 7. Review the scan timer, opened-mail check and date view | Traced a new mail to its notification and listed failure points and wrong-output cases | Checked each claim in the code; scan changes run with a pretend Chrome and Gmail in `server/test/scan.test.js` | Retries, opened-mail detection, scan starts and the date view fixed |
-| 8. Final review of the README and code | Checked each README claim against the code, and looked for secrets and gaps in the setup steps | Checked each finding in the files | Reminders limited to flagged mail, documentation corrected, tests and limitations completed |
+| 4. Trace a Gmail scan | Listed each step from the popup to MongoDB and where it could fail | Checked the weak points in the code | One bad mail no longer stops a scan; clearer offline message; subject line kept |
+| 5. Review the flagging rules | Gave example mails flagged wrongly or missed | Turned them into tests that failed before the fix | Adverts filtered first; job boards matched as whole words; hall tickets and admit cards kept |
+| 6. Review date and time reading | Gave sentences that produce the wrong date or session time | Turned them into tests that failed before the fix | More date forms read, false deadlines removed, session end times corrected |
+| 7. Review the scan timer, opened-mail check and date view | Traced a new mail to its notification and listed failure points | Checked each claim in the code, and ran the scan loop against a pretend Chrome and Gmail (`server/test/scan.test.js`) | Retries, opened-mail detection, scan starts and the date view fixed |
+| 8. Final review of the README and code | Checked each README claim against the code and looked for secrets and gaps in setup | Checked each finding in the files | Reminders limited to flagged mail, documents corrected, tests and limitations completed |
 
 The issues, why they mattered and the fixes are in [docs/code0-review.md](docs/code0-review.md).
-Code0 traced these by reading the code and did not run it. The tests are in
-`server/test/review.test.js`, and the scan loop is exercised by `server/test/scan.test.js`,
-`gmail.test.js` and `period.test.js`. Not changed: a time with no am or pm is read as written, all times use
+Code0 read the code and did not run it. The tests for its findings are in
+`server/test/review.test.js`, and the scan loop is tested in `scan.test.js`, `gmail.test.js` and
+`period.test.js`. I did not change these: a time with no am or pm is read as written, all times use
 the computer's time zone, and a company name in a news headline can still get the company label.
 
 ## Pre-intimation check
-
 On the Flagged page, type a sentence such as "I will get a mail from Accenture in the next 10 days".
-Mail naming that company (sender, subject, text or link), from the last 30 days up to the date given,
-goes to the top, including no-reply and spam mail that was scanned.
+Any mail naming that company (in the sender, subject, text or link) from the last 30 days up to that
+date goes to the top. This includes no-reply and spam mail that was scanned.
 
 ## Your data stays yours
-
-There is no shared or hosted database. Each install creates its own MongoDB database on that
+There is no shared or hosted database. Each install makes its own MongoDB database on that
 computer, and the server answers only local requests. Everyone starts with the same basic rules and
-starter examples from the code. What the app then learns from your mail stays in your database and
-changes nothing for anyone else.
+starter examples from the code. What the app learns from your mail stays in your database.
 
 ## Known limitations
 
 **Who it is for**
-- The rules and starter examples are built around a final-year student: exams, placements, job applications and college mail in India. Other users would need their own rules and examples.
-- Companies are recognised from a short built-in list, college addresses and placement words. Others
-  get no priority until you teach or mark their mail.
-- Built for one person on one computer: no accounts or hosting. Two mailboxes on one computer share
-  the same database.
+- The rules and starter examples suit a final-year student in India: exams, placements, job
+  applications and college mail. Other people would need their own rules and examples.
+- Companies are recognised from a short built-in list, college addresses and placement words. Any
+  other company gets no priority until you teach or mark its mail.
+- It is built for one person on one computer. There are no accounts and no hosting, and two mailboxes
+  on one computer share the same database.
 
-**Gmail access and publishing**
-- Reading mail uses a restricted Google permission (`gmail.readonly`). The app is in Google's testing
-  mode. The extension has no fixed ID, so each person who installs it needs their own OAuth client ID
-  and must be a test user of it.
-- A public release would need Google's verification of the app (the permission is a restricted
-  one), a privacy policy, a fixed extension ID or a Chrome Web Store listing, and probably a paid
-  security assessment. That is a project of its own, and keeping all data on the user's computer is
-  what keeps it smaller.
-- In Google's testing mode an app is limited to 100 test users and shows an "unverified app"
-  warning, and Google may make sign-ins expire after about a week.
-- The extension asks for more than the scan strictly needs: `scripting` and `activeTab` only keep
-  line breaks when you send selected text, and it would work without them. The one Google
-  permission, `gmail.readonly`, is the narrowest that can read mail bodies, and it covers the whole
-  mailbox, not only mail that looks relevant.
+**Gmail access and a public launch**
+- Reading mail needs Google's `gmail.readonly` permission. It is the narrowest one that can read mail
+  bodies, but it covers the whole mailbox, not only mail that looks relevant.
+- The app is in Google's testing mode. Each person who installs the extension needs their own OAuth
+  client ID and must be a test user of it, because the extension has no fixed ID. Testing mode allows
+  100 test users, shows an "unverified app" warning, and may sign you out after about a week.
+- A public release would need Google's verification, a privacy policy, a fixed extension ID or a
+  Chrome Web Store listing, and probably a paid security check. That is a project of its own. Keeping
+  all data on the user's computer keeps it smaller.
+- The extension asks for two permissions the scan does not need, `scripting` and `activeTab`. They
+  only keep line breaks when you send selected text.
 
 **Alerts**
-- Notifications appear only on the computer, while Chrome and the server are running. There are no
+- Notifications appear only on this computer, while Chrome and the server are running. There are no
   phone alerts.
-- Automatic checks start after the first manual scan, or as soon as a pre-intimation check is
-  running, and then run every minute. A failed one is shown
-  as a mark on the icon, with the reason in the popup.
-- Mail you open in Gmail is noticed from what Gmail reports as changed, so nothing is listed again.
-  The first time, or after a week or so with Chrome off, the unread mail of the last 30 days is
-  read once, and that is skipped above 10,000 unread mails.
+- Automatic checks start after your first manual scan, or as soon as a pre-intimation check is
+  running, and then run every minute. A failed check puts a mark on the extension icon, and the
+  popup shows why.
+- Mail you open in Gmail is noticed from what Gmail reports as changed, so it is not listed again.
+  The first time, or after about a week with Chrome off, the unread mail of the last 30 days is read
+  once. That is skipped above 10,000 unread mails.
+- Mail that is already opened in Gmail when it is scanned is never alerted. Mail that goes back to
+  unread, or is trashed unread, is not noticed.
+- A failure while noting opened mail only shows in the browser console.
 
 **Understanding mail**
-- Facts are found with fixed rules for English mail, not a language model. The wrong date or link may
-  be picked, so check important ones.
-- The classifier and importance model are small. They judge words, not meaning, and need your
-  corrections to improve.
-- Numeric dates need a four-digit year and are read day first (05/12/2026 is 5 December). A date with no time means 11:59 PM, a time
-  with no am or pm in a deadline is read as written, and time zones are ignored.
-- A company name in a news headline can still get the company label, and the company list matches
-  the start of a name on purpose ("springboard" matches Infosys Springboard).
-- Words such as "interview" or "mandatory" near the top of a mail can raise it even when it is a
+- Facts are found with fixed rules for English mail, not a language model, so the wrong date or link
+  can be picked. Check the important ones.
+- The classifier and the importance model are small. They judge words, not meaning, and need your
+  corrections to improve. They learn from the 500 most recently changed mails and forget older ones.
+- Numeric dates need a four-digit year and are read day first (05/12/2026 is 5 December). A date with
+  no time means 11:59 PM. A time with no am or pm is read as written. Time zones are ignored.
+- A company name in a news headline can still get the company label. The company list matches the
+  start of a name on purpose, so "springboard" matches Infosys Springboard.
+- Words like "interview" or "mandatory" near the top of a mail can raise it even when it is a
   newsletter ("10 interview questions").
 - An advert with a joining link and no sales words can still be shown as a session.
 - The pre-intimation check understands names after from, by or of (or in quotes) and common time
-  phrases, and shows what it understood.
-- A matching name is not proof of the sender: check links in spam before opening them.
+  phrases, and shows what it understood. A sentence it cannot read gets 30 days. At most five
+  checks run at once.
+- A matching name is not proof of the sender. Check links in spam before opening them.
 
-**Scanning and the app**
-- A scan reads the sender, subject and text, not attachments or pictures. A month or date scan reads up to
-  500 mails; a new-mail scan up to 3,000. A mail that cannot be read is retried; see below.
-- The list shows up to 2,000 mails (1,000 for a date range), with no paging or text search.
-- Running it needs Node, MongoDB and two terminals; there is no installer. The extension expects
-  ports 4000 and 5173.
+**Scanning and storage**
+- A scan reads the sender, subject and text, not attachments or pictures. A month or date scan reads
+  up to 500 mails, and a new-mail scan up to 3,000. More than 3,000 new mails in one gap leaves the
+  oldest unread.
+- A mail is cut at 18,000 characters, so a deadline at the very end of a long mail can be missed.
+  HTML-only mail is turned into text crudely.
+- A mail that cannot be read is tried again on every check. It is given up for good, without a
+  message, after three checks in which other mail did get through. While nothing else arrives, it is
+  never given up, so a server that is down never costs a mail. A server error on one mail counts as
+  that mail failing, so a partial outage can still cost a mail.
 - Mail text (up to 20,000 characters each) is stored in the local database without encryption.
-- There is no login: any program on the computer can read the stored mail through port 4000.
-  The server only refuses requests addressed to another host name.
-- The models learn from the 500 most recently changed mails; older teaching is forgotten.
-- A mail is cut at 18,000 characters when scanned, so a deadline at the very end of a long mail can
-  be missed, and HTML-only mail is turned into text crudely.
+- There is no login. Any program on the computer can read the stored mail through port 4000. The
+  server only refuses requests addressed to another host name.
 - Links back to Gmail use your first signed-in Google account, so with several accounts they can
   open the wrong inbox.
-- A sentence the pre-intimation check cannot read gets the default of 30 days, shown on the page;
-  at most five checks run at once.
-- A server error on one mail counts as that mail failing, so a partial outage can cause a mail to
-  be given up.
-- A mail that cannot be read is retried on each check. It is given up for good, without a message,
-  after three checks in which other mail got through, and not at all while nothing else arrives
-  (so a server that is down never costs a mail).
-- More than 3,000 new mails in one gap leaves the oldest unread.
-- A mail already opened in Gmail when it is scanned is never alerted. Mail that goes back to unread,
-  or is trashed unread, is not noticed.
-- A failure while noting opened mail appears only in the browser console.
+
+**The app and the date view**
+- Running it needs Node, MongoDB and two terminals. There is no installer, and the extension
+  expects ports 4000 and 5173.
+- The list shows up to 2,000 mails (1,000 for a date range), with no paging or text search.
+- The date view lists newest first, so an urgent older mail can sit below a newer one.
+- A month scanned only in part counts as scanned. From 1,000 mails, the check for unscanned months
+  is skipped.
+- A mail pasted by hand is dated the day it was pasted.
+- The first automatic check after a pre-intimation check is set looks at the last day only, so older
+  mail needs a month scan.
 - A month or date scan replaces the tab you are on, so save any work there first.
 
-**The date view**
-- It lists newest first, so an urgent older mail can sit below a newer one.
-- A month scanned only in part counts as scanned, and from 1,000 mails the check for unscanned
-  months is skipped.
-- A mail pasted by hand is dated the day it was pasted.
-- The first automatic check after a watch is set looks at the last day only, so older mail needs a
-  month scan.
-
-- Automated tests cover the server, the extension's logic and its scan loop (against a pretend
-  Chrome and Gmail). The screens were checked by hand, and the scan has not been tried in a real
-  Chrome by an independent tester.
+**Testing**
+- Automated tests cover the server, the extension's logic and its scan loop (run against a pretend
+  Chrome and Gmail). I checked the screens by hand. The scan has not been tried in a real Chrome by
+  an independent tester.

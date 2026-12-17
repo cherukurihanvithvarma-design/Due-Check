@@ -27,6 +27,9 @@ export default function MailList({ mails, onChange }) {
     }
   }
 
+  // Opening a mail in Gmail marks it as seen here too. A failure only means it stays unseen.
+  const openedInGmail = (id) => markSeen(id).then(onChange, () => {});
+
   return (
     <>
       <ErrorMessage message={error} />
@@ -35,6 +38,7 @@ export default function MailList({ mails, onChange }) {
           const flag = linkFlag(mail, now);
           const sender = mail.from || mail.category;
           const starred = mail.important === true;
+          const arrivedAt = mail.receivedAt ?? mail.createdAt;
 
           return (
             <li key={mail._id} className={mail.severity.level}>
@@ -60,14 +64,18 @@ export default function MailList({ mails, onChange }) {
                 <a className="join" href={mail.meeting.link} target="_blank" rel="noreferrer">Join</a>
               )}
               <span className="side">
-                <time title={formatDate(mail.receivedAt ?? mail.createdAt)}>{arrived(mail.receivedAt ?? mail.createdAt, now)}</time>
+                <time title={formatDate(arrivedAt)}>{arrived(arrivedAt, now)}</time>
                 {onChange && (
                   <span className="quick">
-                    <button type="button" title="Done with it" aria-label="Mark as done" onClick={() => change(mail._id, { done: true })}>✓</button>
-                    <button type="button" title={starred ? 'Remove star' : 'Important to me'} aria-label="Important to me" aria-pressed={starred} onClick={() => change(mail._id, { important: starred ? null : true })}>
+                    <button type="button" title="Done with it" aria-label="Mark as done"
+                      onClick={() => change(mail._id, { done: true })}>✓</button>
+                    <button type="button" title={starred ? 'Remove star' : 'Important to me'}
+                      aria-label="Important to me" aria-pressed={starred}
+                      onClick={() => change(mail._id, { important: starred ? null : true })}>
                       {starred ? '★' : '☆'}
                     </button>
-                    <a title="Open in Gmail" aria-label="Open in Gmail" href={gmailUrl(mail)} target="_blank" rel="noreferrer" onClick={() => markSeen(mail._id).then(onChange, () => {})}>↗</a>
+                    <a title="Open in Gmail" aria-label="Open in Gmail" href={gmailUrl(mail)}
+                      target="_blank" rel="noreferrer" onClick={() => openedInGmail(mail._id)}>↗</a>
                   </span>
                 )}
               </span>

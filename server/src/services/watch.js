@@ -9,7 +9,14 @@ const UNITS = { day: 1, week: 7, month: 31 };
 const NUMBERS = { a: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, ten: 10, couple: 2, few: 5 };
 
 // The name follows "from", "by" or "of" and ends where the rest of the sentence begins.
-const NAMED = /\b(?:from|by|of)\s+(.+?)(?=\s+(?:company|in|within|by|before|till|until|this|next|the coming|the following|on|for|about|regarding|so|kindly|please|and (?:flag|notify|tell|remind))\b|\s*[,.;!?]|\s*$)/gi;
+const NAME_ENDS = [
+  'company', 'in', 'within', 'by', 'before', 'till', 'until', 'this', 'next', 'the coming', 'the following',
+  'on', 'for', 'about', 'regarding', 'so', 'kindly', 'please', 'and (?:flag|notify|tell|remind)',
+];
+const NAMED = new RegExp(
+  String.raw`\b(?:from|by|of)\s+(.+?)(?=\s+(?:${NAME_ENDS.join('|')})\b|\s*[,.;!?]|\s*$)`,
+  'gi',
+);
 const NOT_A_NAME = /^(?:the\b|a |an |next\b|end\b|this\b|tomorrow|today|tonight|\d|them$|me$)/i;
 
 export function findNames(sentence) {
@@ -22,6 +29,12 @@ export function findNames(sentence) {
   return [...new Set(names)].slice(0, 5);
 }
 
+// "next 10 days", "within a week", "in the coming two months".
+const NUMBER_WORDS = 'a|one|two|three|four|five|six|seven|ten|couple of|few';
+const SPAN = new RegExp(
+  String.raw`\b(?:next|coming|following|within|in)\s+(?:the\s+)?(?:next\s+)?(\d{1,3}|${NUMBER_WORDS})\s+(day|week|month)s?\b`,
+);
+
 const endOfDay = (date) => new Date(date.setHours(23, 59, 59, 999));
 
 export function findUntil(sentence, now = new Date()) {
@@ -31,7 +44,7 @@ export function findUntil(sentence, now = new Date()) {
   const month = text.match(/end of (?:the |this )?(next )?month/);
   if (month) return endOfDay(new Date(now.getFullYear(), now.getMonth() + (month[1] ? 2 : 1), 0));
 
-  const span = text.match(/\b(?:next|coming|following|within|in)\s+(?:the\s+)?(?:next\s+)?(\d{1,3}|a|one|two|three|four|five|six|seven|ten|couple of|few)\s+(day|week|month)s?\b/);
+  const span = text.match(SPAN);
   if (span) return later((Number(span[1]) || NUMBERS[span[1].split(' ')[0]]) * UNITS[span[2]]);
 
   if (/\btomorrow\b/.test(text)) return later(1);
