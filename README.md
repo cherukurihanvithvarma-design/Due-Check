@@ -66,7 +66,7 @@ improved reader also fixes mail saved earlier.
 You need two things on your computer:
 - **Node.js 22.9 or newer** (https://nodejs.org).
 - **MongoDB running locally.** Install MongoDB Community Server from https://www.mongodb.com/try/download/community
-  and start it, or run it with Docker: `docker run -d -p 27017:27017 mongo`.
+  and start it, or run it with Docker: `docker run -d -p 127.0.0.1:27017:27017 mongo`.
 
 Then, from any terminal:
 
@@ -88,7 +88,7 @@ If you prefer two terminals, run `npm start` inside `server` and `npm run dev` i
 
 Keep the ports as they are (4000 for the server, 5173 for the app): the web app, the extension and
 the server's CORS setting all expect them. To use a different MongoDB database, copy
-`server/.env.example` to `server/.env` and edit it.
+`server/.env.example` to `server/.env` and change only `MONGO_URI`.
 
 The Chrome extension is a separate step, described in [extension/README.md](extension/README.md).
 The code ships with a placeholder Google client ID, so Gmail scanning does nothing until you create
@@ -108,7 +108,7 @@ If you change the app and want to refresh the demo:
    `client/src/demo/snapshot.json`. The dates are counted from today, so that file changes every
    time you run it.
 2. `npm run publish-demo` builds the demo and puts it on the `gh-pages` branch, which is what GitHub
-   Pages shows. Only run it when you mean to publish.
+   Pages shows. It replaces everything on that branch, so only run it when you mean to publish.
 
 ## Test
 ```bash
@@ -137,7 +137,8 @@ Errors have one shape: `{ "error": { "message": "...", "details": {} } }`, with 
 413 (too large) or 500.
 
 ## Screenshots
-All the mail shown is made up.
+The mail in the extension popup, the mail detail and the demo is made up. The flagged list is from my
+own running copy of the app, with company mail and no personal details.
 
 **The Chrome extension** sits in the browser toolbar. Its popup shows what is due next (a deadline
 or a meeting, for mail that matters) with a countdown, opens the tracker, and starts a Gmail scan:
@@ -255,7 +256,8 @@ starter examples from the code. What the app learns from your mail stays in your
   newsletter ("10 interview questions").
 - An advert with a joining link and no sales words can still be shown as a session.
 - The pre-intimation check understands names after from, by or of (or in quotes) and common time
-  phrases, and shows what it understood. A sentence it cannot read gets 30 days. At most five
+  phrases, and shows what it understood. A sentence it cannot read, such as a range of hours ("in 9-15
+  hours"), gets 30 days. At most five
   checks run at once.
 - A matching name is not proof of the sender. Check links in spam before opening them.
 
