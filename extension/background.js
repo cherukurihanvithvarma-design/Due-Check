@@ -14,11 +14,14 @@ const GIVE_UP_AFTER = 3; // scans that could not read the same mail
 const startReminders = () => chrome.alarms.create(REMIND, { delayInMinutes: 1, periodInMinutes: 30 });
 chrome.runtime.onInstalled.addListener(startReminders);
 chrome.runtime.onStartup.addListener(startReminders);
-// Automatic scans carry on after Chrome is restarted.
-chrome.runtime.onStartup.addListener(async () => {
+// Once you have scanned, checking carries on by itself, also after Chrome restarts or the
+// extension is reloaded.
+const resumeScans = async () => {
   const { lastScan } = await chrome.storage.local.get('lastScan');
-  if (lastScan) chrome.alarms.create(ALARM, { periodInMinutes: SCAN_EVERY });
-});
+  if (lastScan) chrome.alarms.create(ALARM, { delayInMinutes: 1, periodInMinutes: SCAN_EVERY });
+};
+chrome.runtime.onInstalled.addListener(resumeScans);
+chrome.runtime.onStartup.addListener(resumeScans);
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({ id: MENU_ID, title: 'Send to Due Check', contexts: ['selection'] });
