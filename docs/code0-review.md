@@ -127,6 +127,15 @@ Code0 read the README, this record and the code, and checked each claim.
 Code0 also found that the old `PLAN.md` build brief is still tracked. It is removed from the project
 history before the repository is published.
 
+### A second final review
+
+Code0 was run a last time and asked for the permissions, the limitations and every claim in the
+documents. It said it had reused its earlier read of most files, so several of its findings were
+about problems already fixed (reminders, the stored-text wording, old screenshots, the test helper).
+Checked against the current code, what remained was added to the README: the limits of Google's
+testing mode, the permissions that are more than the scan needs, the wording that was hard to follow,
+and the weak word matching.
+
 ## Still open
 
 - A time with no am or pm in a deadline is read as written.

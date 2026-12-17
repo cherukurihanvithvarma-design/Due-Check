@@ -131,7 +131,7 @@ These reviews were done on the first version of the project, an assignment track
 | Task | What Code0 did | What was verified | Outcome |
 |---|---|---|---|
 | 4. Trace a Gmail scan | Listed each step from the popup to MongoDB and where it could fail | Checked the weak points against the code | One bad mail no longer stops a scan; clearer offline message; subject line kept |
-| 5. Review the flagging rules | Gave example mails flagged wrongly or missed | Turned the examples into tests, which failed before the fix | Adverts filtered before urgent and session rules; job boards matched as whole words; hall tickets never treated as routine |
+| 5. Review the flagging rules | Gave example mails flagged wrongly or missed | Turned the examples into tests, which failed before the fix | Adverts filtered before urgent and session rules; job boards matched as whole words; hall tickets and admit cards kept |
 | 6. Review date and time reading | Gave sentences that give the wrong date or session time | Turned the sentences into tests, which failed before the fix | More date forms read, false deadlines removed, session end times corrected |
 | 7. Review the scan timer, opened-mail check and date view | Traced a new mail to its notification and listed failure points and wrong-output cases | Checked each claim in the code; scan changes run with a pretend Chrome and Gmail in `server/test/scan.test.js` | Retries, opened-mail detection, scan starts and the date view fixed |
 | 8. Final review of the README and code | Checked each README claim against the code, and looked for secrets and gaps in the setup steps | Checked each finding in the files | Reminders limited to flagged mail, documentation corrected, tests and limitations completed |
@@ -168,8 +168,16 @@ changes nothing for anyone else.
 - Reading mail uses a restricted Google permission (`gmail.readonly`). The app is in Google's testing
   mode. The extension has no fixed ID, so each person who installs it needs their own OAuth client ID
   and must be a test user of it.
-- A public release would need Google's verification of the app, a privacy policy, and possibly a
-  paid security assessment. It could launch after meeting those rules.
+- A public release would need Google's verification of the app (the permission is a restricted
+  one), a privacy policy, a fixed extension ID or a Chrome Web Store listing, and probably a paid
+  security assessment. That is a project of its own, and keeping all data on the user's computer is
+  what keeps it smaller.
+- In Google's testing mode an app is limited to 100 test users and shows an "unverified app"
+  warning, and Google may make sign-ins expire after about a week.
+- The extension asks for more than the scan strictly needs: `scripting` and `activeTab` only keep
+  line breaks when you send selected text, and it would work without them. The one Google
+  permission, `gmail.readonly`, is the narrowest that can read mail bodies, and it covers the whole
+  mailbox, not only mail that looks relevant.
 
 **Alerts**
 - Notifications appear only on the computer, while Chrome and the server are running. There are no
@@ -188,7 +196,10 @@ changes nothing for anyone else.
   corrections to improve.
 - Numeric dates need a four-digit year and are read day first (05/12/2026 is 5 December). A date with no time means 11:59 PM, a time
   with no am or pm in a deadline is read as written, and time zones are ignored.
-- A company name in a news headline can still get the company label.
+- A company name in a news headline can still get the company label, and the company list matches
+  the start of a name on purpose ("springboard" matches Infosys Springboard).
+- Words such as "interview" or "mandatory" near the top of a mail can raise it even when it is a
+  newsletter ("10 interview questions").
 - An advert with a joining link and no sales words can still be shown as a session.
 - The pre-intimation check understands names after from, by or of (or in quotes) and common time
   phrases, and shows what it understood.
@@ -196,8 +207,7 @@ changes nothing for anyone else.
 
 **Scanning and the app**
 - A scan reads the sender, subject and text, not attachments or pictures. A month or date scan reads up to
-  500 mails; a new-mail scan up to 3,000. A mail that cannot be read is given up after three scans, for good and
-  without a message, but only when other mail got through at the same time.
+  500 mails; a new-mail scan up to 3,000. A mail that cannot be read is retried; see below.
 - The list shows up to 2,000 mails (1,000 for a date range), with no paging or text search.
 - Running it needs Node, MongoDB and two terminals; there is no installer. The extension expects
   ports 4000 and 5173.
@@ -213,7 +223,9 @@ changes nothing for anyone else.
   at most five checks run at once.
 - A server error on one mail counts as that mail failing, so a partial outage can cause a mail to
   be given up.
-- A mail that fails on its own is retried until other mail arrives with it, then given up for good.
+- A mail that cannot be read is retried on each check. It is given up for good, without a message,
+  after three checks in which other mail got through, and not at all while nothing else arrives
+  (so a server that is down never costs a mail).
 - More than 3,000 new mails in one gap leaves the oldest unread.
 - A mail already opened in Gmail when it is scanned is never alerted. Mail that goes back to unread,
   or is trashed unread, is not noticed.
