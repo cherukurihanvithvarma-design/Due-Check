@@ -117,6 +117,7 @@ These reviews were done on the first version of the project, an assignment track
 | 4. Trace a Gmail scan | Listed each step from the popup to MongoDB and where it could fail | Checked the weak points against the code | One bad mail no longer stops a scan; clearer offline message; subject line kept |
 | 5. Review the flagging rules | Gave example mails flagged wrongly or missed | Turned the examples into tests, which failed before the fix | Adverts filtered before urgent and session rules; job boards matched as whole words; hall tickets never treated as routine |
 | 6. Review date and time reading | Gave sentences that give the wrong date or session time | Turned the sentences into tests, which failed before the fix | More date forms read, false deadlines removed, session end times corrected |
+| 7. Review the scan timer, opened-mail check and date view | Traced a new mail to its notification and listed failure points and wrong-output cases | Checked each claim in the code; scan changes run with a pretend Chrome and Gmail | Retries, opened-mail detection, scan starts and the date view fixed |
 
 The issues, why they mattered and the fixes are in [docs/code0-review.md](docs/code0-review.md).
 Code0 traced these by reading the code and did not run it. The tests are in

@@ -4,8 +4,13 @@ const BASE = 'https://gmail.googleapis.com/gmail/v1/users/me/messages';
 const USER = 'https://gmail.googleapis.com/gmail/v1/users/me';
 
 export async function getToken(interactive) {
-  const { token } = await chrome.identity.getAuthToken({ interactive });
-  return token;
+  try {
+    const { token } = await chrome.identity.getAuthToken({ interactive });
+    return token;
+  } catch {
+    // An automatic check cannot ask you to sign in, so it says what to do.
+    throw new Error('Gmail is not connected. Open the Due Check popup and press Scan Gmail once.');
+  }
 }
 
 const MOST = 500; // one scan never reads more than this
@@ -43,7 +48,7 @@ export async function openedSince(token, historyId) {
   let pageToken = '';
   let latest = historyId;
   do {
-    const query = new URLSearchParams({ startHistoryId: historyId, historyTypes: 'labelRemoved', labelId: 'UNREAD', maxResults: '500', ...(pageToken && { pageToken }) });
+    const query = new URLSearchParams({ startHistoryId: historyId, historyTypes: 'labelRemoved', maxResults: '500', ...(pageToken && { pageToken }) });
     let data;
     try {
       data = await call(`${USER}/history?${query}`, token);
@@ -72,6 +77,8 @@ export async function getMessage(id, token) {
     subject: header('subject') || '(no subject)',
     body: bodyText(data.payload) || data.snippet || '',
     receivedAt: new Date(Number(data.internalDate)).toISOString(),
+    // Already opened in Gmail, so it is not waited on. Unknown counts as not opened.
+    opened: Array.isArray(data.labelIds) && !data.labelIds.includes('UNREAD'),
   };
 }
 

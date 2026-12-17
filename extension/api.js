@@ -30,7 +30,8 @@ export async function sendUnread(since, ids) {
 
 /** Tells the tracker which mails were opened in Gmail. */
 export async function sendOpened(ids) {
-  await send('/mails/opened', { ids });
+  // The server takes up to 5,000 at a time, and "mark all as read" can be more.
+  for (let start = 0; start < ids.length; start += 5000) await send('/mails/opened', { ids: ids.slice(start, start + 5000) });
 }
 
 async function send(path, body, alsoAllowed = []) {

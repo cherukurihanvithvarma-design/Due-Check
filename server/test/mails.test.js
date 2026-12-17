@@ -275,6 +275,14 @@ describe('mails API', () => {
     await api.post('/api/mails/opened').send({ ids: [1] }).expect(400);
   });
 
+  it('keeps a mail opened in Gmail as opened when it is scanned', async () => {
+    const send = (gmailId, opened) => api.post('/api/mails/ingest').send({
+      gmailId, opened, from: 'Recruitment', address: 'hr@accenture.com', text: 'Subject: Process update\nYour profile is being reviewed.', receivedAt: new Date().toISOString(),
+    });
+    assert.equal((await send('p1', true)).body.mail.severity.level, 'low');
+    assert.equal((await send('p2', false)).body.mail.severity.level, 'medium');
+  });
+
   it('marks only the named mail as opened', async () => {
     const send = (gmailId) => api.post('/api/mails/ingest').send({
       gmailId, from: 'Recruitment', address: 'hr@accenture.com', text: 'Subject: Process update\nYour profile is being reviewed.', receivedAt: new Date().toISOString(),

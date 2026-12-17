@@ -23,28 +23,33 @@ const newestFirst = (a, b) => new Date(b.receivedAt) - new Date(a.receivedAt);
 /** The months in the chosen dates that have no saved mail at all, so they were never scanned. */
 function unscannedMonths(from, to, mails) {
   const key = (date) => `${date.getFullYear()}-${date.getMonth()}`;
-  const have = new Set(mails.map((mail) => key(new Date(mail.receivedAt))));
+  // A mail pasted by hand is dated the day it was pasted, so it says nothing about a scan.
+  const have = new Set(mails.filter((mail) => mail.source !== 'taught').map((mail) => key(new Date(mail.receivedAt))));
   const now = new Date();
   const end = to ? new Date(`${to}T00:00`) : now;
   const names = [];
   for (let month = new Date(`${from || to}T00:00`); month <= end && month <= now; month = new Date(month.getFullYear(), month.getMonth() + 1, 1)) {
     if (!have.has(key(month))) names.push(month.toLocaleString('en', { month: 'long', year: 'numeric' }));
   }
-  return names;
+  return names.length > 6 ? [`${names.length} months`] : names;
 }
 
 export default function Flagged() {
   // The dates live in the address, so the extension can open this page already filtered.
   const [params, setParams] = useSearchParams();
-  const from = params.get('from') ?? '';
-  const to = params.get('to') ?? '';
+  // A date typed into the address that is not a real date is ignored.
+  const real = (value) => (/^\d{4}-\d{2}-\d{2}$/.test(value ?? '') && !Number.isNaN(Date.parse(value)) ? value : '');
+  const from = real(params.get('from'));
+  const to = real(params.get('to'));
   const load = useCallback(() => listMails(toRange(from, to)), [from, to]);
   const { data, error, loading, reload } = useLoad(load);
   const filtered = from !== '' || to !== '';
   const choose = (name) => (event) =>
     setParams({ ...(from && { from }), ...(to && { to }), [name]: event.target.value }, { replace: true });
   const mails = (data ?? []).filter((mail) => mail.severity.level !== 'done');
-  const missing = filtered && data && (from || to) ? unscannedMonths(from, to, data) : [];
+  // At 1,000 the list is cut, so a month that looks empty may only be older than the cut.
+  const cutOff = Boolean(filtered && data && data.length >= 1000);
+  const missing = filtered && data && !cutOff ? unscannedMonths(from, to, data) : [];
   const urgent = mails.filter((mail) => mail.severity.level === 'high').length;
   useTitle('Flagged');
 
@@ -61,10 +66,11 @@ export default function Flagged() {
         <label>From <input type="date" value={from} max={to || undefined} onChange={choose('from')} /></label>
         <label>To <input type="date" value={to} min={from || undefined} onChange={choose('to')} /></label>
       </div>
-      {filtered && data && <p className="muted">{data.length} mails received in these dates, {mails.filter((mail) => groupOf(mail, true) === 'mattered').length} important.</p>}
+      {filtered && data && <p className="muted">{mails.length} mails received in these dates, {mails.filter((mail) => groupOf(mail, true) === 'mattered').length} important.</p>}
 
       {loading && <Loading />}
       <ErrorMessage message={error} onRetry={reload} />
+      {cutOff && <p className="muted">Showing the newest 1,000 mails of these dates. Pick a shorter range to see the rest.</p>}
       {missing.length > 0 && (
         <p className="state">Nothing saved for {missing.join(', ')}. Scan {missing.length === 1 ? 'it' : 'them'} from the extension: pick "One month" and press Scan Gmail.</p>
       )}

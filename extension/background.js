@@ -9,9 +9,16 @@ const ALARM = 'scan-mail';
 const REMIND = 'remind';
 const SCAN_EVERY = 1; // minutes; a check lists only new mail, so it is cheap
 const GIVE_UP_AFTER = 3; // scans that could not read the same mail
+const WATCH_CHECK = 'check-watch';
+// Trouble with the connection, not with one mail: stop, and count nothing against any mail.
+const CONNECTION = /not running|could not reach|sign-in|not connected|rate limit|too many|quota/i;
 
 // Reminders do not need Gmail access, so they start as soon as the extension does.
-const startReminders = () => chrome.alarms.create(REMIND, { delayInMinutes: 1, periodInMinutes: 30 });
+const startReminders = () => {
+  chrome.alarms.create(REMIND, { delayInMinutes: 1, periodInMinutes: 30 });
+  // A watch added in the app starts the checks within five minutes.
+  chrome.alarms.create(WATCH_CHECK, { delayInMinutes: 1, periodInMinutes: 5 });
+};
 chrome.runtime.onInstalled.addListener(startReminders);
 chrome.runtime.onStartup.addListener(startReminders);
 // Once you have scanned, checking carries on by itself, also after Chrome restarts or the
@@ -62,10 +69,8 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === ALARM) scan(false, { type: 'new' }).catch(showFailure);
-  if (alarm.name === REMIND) {
-    remind().catch((error) => console.warn(error.message));
-    resumeScans(); // a watch added since may need the checks started
-  }
+  if (alarm.name === REMIND) remind().catch((error) => console.warn(error.message));
+  if (alarm.name === WATCH_CHECK) resumeScans();
 });
 
 chrome.notifications.onClicked.addListener(() => chrome.tabs.create({ url: APP }));
@@ -171,9 +176,9 @@ async function syncUnread(token) {
   const marker = await currentHistoryId(token); // taken first, so changes during the read count
   const after = Math.floor(Date.now() / 1000) - 30 * 86_400;
   const unread = await listIds(token, { after }, { extra: 'is:unread', most: 10000 });
-  // With an incomplete list, unread mail would be mistaken for opened mail.
-  if (unread.cut) return;
-  await sendUnread(new Date(after * 1000).toISOString(), unread.ids);
+  // With an incomplete list, unread mail would be mistaken for opened mail, so it is not used.
+  // The marker is kept anyway, so later checks are still small.
+  if (!unread.cut) await sendUnread(new Date(after * 1000).toISOString(), unread.ids);
   await chrome.storage.local.set({ historyId: marker });
 }
 
@@ -202,25 +207,24 @@ async function readMail(interactive, choice) {
   const fresh = ids.filter((id) => !seen.has(id));
   const flagged = [];
   const unreadable = [];
-  let failedInARow = 0;
 
   try {
     for (const [index, id] of fresh.entries()) {
       // The popup shows this, also when it is closed and opened again.
       await chrome.storage.local.set({ progress: { done: index, total: fresh.length } });
       try {
-        const { gmailId, sender, subject, body, receivedAt } = await getMessage(id, token);
+        const { gmailId, sender, subject, body, receivedAt, opened } = await getMessage(id, token);
         const from = sender.replace(/\s*<[^>]*>/, '').replaceAll('"', '');
         const address = sender.match(/<([^>]+)>/)?.[1] ?? sender;
-        const mail = await ingestMail({ gmailId, from, address, text: `Subject: ${subject}\n${body}`, receivedAt });
+        const mail = await ingestMail({ gmailId, from, address, text: `Subject: ${subject}\n${body}`, receivedAt, opened });
         if (mail) flagged.push(mail);
         seen.add(id);
-        failedInARow = 0;
+        delete attempts[id];
       } catch (error) {
-        // One unreadable mail is left for next time. Several together mean something is down.
+        // Trouble with the connection stops the scan. A mail that cannot be read is left for
+        // next time, and the scan goes on to the rest.
+        if (CONNECTION.test(error.message)) throw error;
         unreadable.push(id);
-        failedInARow += 1;
-        if (failedInARow === 3) throw error;
       }
     }
   } finally {
@@ -231,26 +235,27 @@ async function readMail(interactive, choice) {
     await chrome.storage.local.set({ seenIds: [...seen].slice(-5000) });
   }
 
-  // A mail is given up after a few tries, but only when other mail got through, so that a
+  // A mail is given up after a few tries. Connection trouble never reaches this point, so a
   // stopped server never costs you a mail.
   let waiting = unreadable.length;
-  if (unreadable.length < fresh.length) {
-    for (const id of unreadable) {
-      attempts[id] = (attempts[id] ?? 0) + 1;
-      if (attempts[id] < GIVE_UP_AFTER) continue;
-      seen.add(id);
-      delete attempts[id];
-      waiting -= 1;
-    }
-    await chrome.storage.local.set({ attempts, seenIds: [...seen].slice(-5000) });
+  for (const id of unreadable) {
+    attempts[id] = (attempts[id] ?? 0) + 1;
+    if (attempts[id] < GIVE_UP_AFTER) continue;
+    seen.add(id);
+    delete attempts[id];
+    waiting -= 1;
   }
+  await chrome.storage.local.set({ attempts, seenIds: [...seen].slice(-5000) });
 
-  await syncUnread(token);
+  // Noting opened mail is an extra. If it fails, the scan is still complete.
+  await syncUnread(token).catch((error) => console.warn(error.message));
 
   // While a mail is still to be retried, the start point stays put so it is listed again.
   if (choice.type === 'new' && waiting === 0) await chrome.storage.local.set({ lastScan: startedAt });
   await clearFailure();
-  await chrome.alarms.create(ALARM, { periodInMinutes: SCAN_EVERY });
+  // A month or date scan starts the automatic checks only if they would have run anyway.
+  if (choice.type === 'new') await chrome.alarms.create(ALARM, { periodInMinutes: SCAN_EVERY });
+  else await resumeScans();
 
   const failed = unreadable.length;
   const counts = { checked: fresh.length - failed, skipped: ids.length - fresh.length, failed, cut };

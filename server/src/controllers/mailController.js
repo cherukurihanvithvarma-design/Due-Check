@@ -93,7 +93,8 @@ export async function ingestMail(req, res) {
   const draft = await analyse(text, receivedAt, { from: clean(from), address: clean(address).toLowerCase() });
   if (existing) return res.json({ saved: true, mail: await viewOne(await complete(existing, draft)) });
   // A repeated gmailId is rejected by the unique index and becomes a 409.
-  const mail = await Mail.create({ ...pick(draft, FIELDS), gmailId, source: 'scanned', receivedAt });
+  // The scan says whether Gmail already shows it as opened.
+  const mail = await Mail.create({ ...pick(draft, FIELDS), gmailId, source: 'scanned', receivedAt, seen: req.body.opened === true });
   res.status(201).json({ saved: true, mail: await viewOne(mail) });
 }
 

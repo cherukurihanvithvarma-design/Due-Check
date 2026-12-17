@@ -72,8 +72,34 @@ Gmail and server. They have not yet been run in Chrome itself.
 One point was not right: Code0 reported that a real Google client ID is committed. The Git history
 holds only the placeholder.
 
+## Third check, on the scan timer and the date view
+
+Code0 traced a new mail through to its notification and reviewed the opened-mail check, the retry
+of failed mails, the way scans start and the date view. Its claims were checked against the code.
+
+| Issue | Why it mattered | Result |
+|---|---|---|
+| Opened mail was asked for with a label filter that might hide the mail just opened | Opened mail might never be noticed | Fixed: all label changes are read and filtered in the extension |
+| A mail not yet saved when it was opened stayed "not opened" | It kept a waiting flag for two weeks | Fixed: each scanned mail now says whether Gmail shows it as opened |
+| "Mark all as read" sent more ids than the server accepts, every minute | Opened mail was never noticed | Fixed: sent in groups of 5,000 |
+| A failure while noting opened mail stopped the whole scan | A good scan counted as failed | Fixed: the scan completes |
+| Three bad mails at the front stopped every scan | The rest of the inbox was never read | Fixed: only connection trouble stops a scan; bad mails are skipped and given up after three scans |
+| A lone failing mail was retried for ever | Held back every later scan | Fixed |
+| A month scan started automatic checks that then alerted on the whole month | A burst of old alerts | Fixed |
+| A new watch could wait 30 minutes for its checks | A late first alert | Fixed: checked every five minutes |
+| A check with no sign-in showed a raw error | The user could not tell what to do | Fixed: it says to press Scan Gmail once |
+| The date view claimed months were unscanned when the list was cut at 1,000 | A wrong message | Fixed: the cut is shown instead |
+| A hand-pasted mail made a month look scanned | A wrong message | Fixed |
+| A bad date in the address filtered nothing but looked filtered | Confusing page | Fixed: it is ignored |
+| The count included mail that was hidden as done | The count did not match the list | Fixed |
+
 ## Still open
 
 - A time with no am or pm in a deadline is read as written.
 - All times use the computer's time zone.
 - A company name in a news headline can still get the company label.
+- The date view lists newest first, so an urgent older mail can sit below a newer, less urgent one.
+- A month scanned only in part counts as scanned.
+- A mail pasted by hand is dated the day it was pasted.
+- More than 3,000 new mails in one gap leaves the oldest unread.
+- Mail that goes back to unread, or is trashed unread, is not noticed.
