@@ -12,7 +12,7 @@ export default function App() {
         <p className="demo-note">
           Demo with made-up mail. You can tick, mark done and star, but it is read-only.
           The real app runs on your own computer: see the{' '}
-          <a href="https://github.com/cherukurihanvithvarma-design/due-check#readme">README</a>.
+          <a href="https://github.com/cherukurihanvithvarma-design/Due-Check#readme">README</a>.
         </p>
       )}
       <header className="topbar">

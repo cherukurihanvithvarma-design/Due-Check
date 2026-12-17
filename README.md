@@ -71,8 +71,8 @@ You need two things on your computer:
 Then, from any terminal:
 
 ```bash
-git clone https://github.com/cherukurihanvithvarma-design/due-check.git
-cd due-check
+git clone https://github.com/cherukurihanvithvarma-design/Due-Check.git
+cd Due-Check
 npm run setup
 ```
 `npm run setup` installs what the server and the web app need.
@@ -96,7 +96,7 @@ your own. Pasting a mail on the Teach page and everything else works without it.
 
 ## Demo with made-up mail
 Want to look around without installing anything? There is a read-only copy of the app with invented
-mail at https://cherukurihanvithvarma-design.github.io/due-check/
+mail at https://cherukurihanvithvarma-design.github.io/Due-Check/
 
 It shows what the real server answered for that made-up mail, saved in a file. You can tick, mark
 done and star, and it all resets when you reload. Pasting your own mail and scanning Gmail need the
