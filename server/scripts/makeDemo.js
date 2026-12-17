@@ -16,6 +16,10 @@ const when = (hours) => inHours(hours).toLocaleDateString('en-GB', { day: 'numer
 // Every name, address and link here is invented.
 const SCANNED = [
   {
+    gmailId: 'demo0', from: 'Frigga Cloud Labs', receivedAt: ago(4),
+    text: `Subject: Practical Assessment – Product Management Intern | Frigga Cloud\nAs the next step in the evaluation process, please complete the practical product management challenge.\nSubmit your solution by ${when(48)} at 6:00 PM.\nhttps://example.com/frigga-assessment`,
+  },
+  {
     gmailId: 'demo1', from: 'Training Cell', receivedAt: ago(5),
     text: `Subject: Mandatory resume workshop\nAll 2027 batch students must attend the resume workshop on ${when(30)} at 3:00 PM.\nJoin: https://meet.google.com/abc-defg-hij`,
   },

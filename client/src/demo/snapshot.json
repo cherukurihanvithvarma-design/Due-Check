@@ -1,8 +1,8 @@
 {
- "takenAt": 1797492873679,
+ "takenAt": 1797493822455,
  "mails": [
   {
-   "_id": "6b2390891500a959bca4225a",
+   "_id": "6b23943ecb6e8fc5b9b9f4a7",
    "title": "Mandatory resume workshop",
    "from": "Training Cell",
    "address": "",
@@ -16,9 +16,9 @@
    "confirmed": false,
    "gmailId": "demo1",
    "seen": false,
-   "receivedAt": "2026-12-17T02:34:33.679Z",
-   "createdAt": "2026-12-17T07:34:33.841Z",
-   "updatedAt": "2026-12-17T07:34:33.841Z",
+   "receivedAt": "2026-12-17T02:50:22.455Z",
+   "createdAt": "2026-12-17T07:50:22.684Z",
+   "updatedAt": "2026-12-17T07:50:22.684Z",
    "__v": 0,
    "expected": null,
    "meeting": {
@@ -48,7 +48,7 @@
    }
   },
   {
-   "_id": "6b2390891500a959bca4225b",
+   "_id": "6b23943ecb6e8fc5b9b9f4a8",
    "title": "Placement drive for the 2027 batch",
    "from": "Sample Cloud Careers",
    "address": "",
@@ -62,9 +62,9 @@
    "confirmed": false,
    "gmailId": "demo2",
    "seen": false,
-   "receivedAt": "2026-12-16T23:34:33.679Z",
-   "createdAt": "2026-12-17T07:34:33.859Z",
-   "updatedAt": "2026-12-17T07:34:33.859Z",
+   "receivedAt": "2026-12-16T23:50:22.455Z",
+   "createdAt": "2026-12-17T07:50:22.697Z",
+   "updatedAt": "2026-12-17T07:50:22.697Z",
    "__v": 0,
    "expected": null,
    "meeting": null,
@@ -90,7 +90,7 @@
    }
   },
   {
-   "_id": "6b2390891500a959bca4225d",
+   "_id": "6b23943ecb6e8fc5b9b9f4aa",
    "title": "Hall ticket for end semester exams",
    "from": "Examination Cell",
    "address": "",
@@ -104,9 +104,9 @@
    "confirmed": false,
    "gmailId": "demo4",
    "seen": false,
-   "receivedAt": "2026-12-16T05:34:33.679Z",
-   "createdAt": "2026-12-17T07:34:33.887Z",
-   "updatedAt": "2026-12-17T07:34:33.887Z",
+   "receivedAt": "2026-12-16T05:50:22.455Z",
+   "createdAt": "2026-12-17T07:50:22.725Z",
+   "updatedAt": "2026-12-17T07:50:22.725Z",
    "__v": 0,
    "expected": null,
    "meeting": null,
@@ -129,7 +129,47 @@
    }
   },
   {
-   "_id": "6b2390891500a959bca4225e",
+   "_id": "6b23943ecb6e8fc5b9b9f4a6",
+   "title": "Practical Assessment – Product Management Intern | Frigga Cloud",
+   "from": "Frigga Cloud Labs",
+   "address": "",
+   "source": "scanned",
+   "category": "Placement",
+   "deadline": "2026-12-19T12:30:00.000Z",
+   "link": "https://example.com/frigga-assessment",
+   "checklist": [],
+   "done": false,
+   "important": null,
+   "confirmed": false,
+   "gmailId": "demo0",
+   "seen": false,
+   "receivedAt": "2026-12-17T03:50:22.455Z",
+   "createdAt": "2026-12-17T07:50:22.663Z",
+   "updatedAt": "2026-12-17T07:50:22.663Z",
+   "__v": 0,
+   "expected": null,
+   "meeting": null,
+   "organisation": false,
+   "highlights": [
+    "As the next step in the evaluation process, please complete the practical product management challenge.",
+    "Submit your solution by 19 December 2026 at 6:00 PM."
+   ],
+   "related": {
+    "count": 0,
+    "sameSender": 0,
+    "importantSender": false
+   },
+   "mattered": true,
+   "severity": {
+    "level": "medium",
+    "reasons": [
+     "Due this week",
+     "Reads like mail that matters to you"
+    ]
+   }
+  },
+  {
+   "_id": "6b23943ecb6e8fc5b9b9f4ab",
    "title": "Fee payment reminder",
    "from": "Accounts Office",
    "address": "",
@@ -143,9 +183,9 @@
    "confirmed": false,
    "gmailId": "demo5",
    "seen": false,
-   "receivedAt": "2026-12-16T01:34:33.679Z",
-   "createdAt": "2026-12-17T07:34:33.898Z",
-   "updatedAt": "2026-12-17T07:34:33.898Z",
+   "receivedAt": "2026-12-16T01:50:22.455Z",
+   "createdAt": "2026-12-17T07:50:22.736Z",
+   "updatedAt": "2026-12-17T07:50:22.736Z",
    "__v": 0,
    "expected": null,
    "meeting": null,
@@ -168,7 +208,7 @@
    }
   },
   {
-   "_id": "6b2390891500a959bca4225f",
+   "_id": "6b23943ecb6e8fc5b9b9f4ac",
    "title": "Hackathon registration",
    "from": "Coding Club",
    "address": "",
@@ -182,9 +222,9 @@
    "confirmed": false,
    "gmailId": "demo6",
    "seen": false,
-   "receivedAt": "2026-12-15T05:34:33.679Z",
-   "createdAt": "2026-12-17T07:34:33.908Z",
-   "updatedAt": "2026-12-17T07:34:33.908Z",
+   "receivedAt": "2026-12-15T05:50:22.455Z",
+   "createdAt": "2026-12-17T07:50:22.748Z",
+   "updatedAt": "2026-12-17T07:50:22.748Z",
    "__v": 0,
    "expected": null,
    "meeting": null,
@@ -207,7 +247,7 @@
    }
   },
   {
-   "_id": "6b2390891500a959bca4225c",
+   "_id": "6b23943ecb6e8fc5b9b9f4a9",
    "title": "Interview invitation",
    "from": "Career Centre",
    "address": "",
@@ -221,9 +261,9 @@
    "confirmed": false,
    "gmailId": "demo3",
    "seen": false,
-   "receivedAt": "2026-12-17T04:34:33.679Z",
-   "createdAt": "2026-12-17T07:34:33.874Z",
-   "updatedAt": "2026-12-17T07:34:33.874Z",
+   "receivedAt": "2026-12-17T04:50:22.455Z",
+   "createdAt": "2026-12-17T07:50:22.714Z",
+   "updatedAt": "2026-12-17T07:50:22.714Z",
    "__v": 0,
    "expected": null,
    "meeting": null,
@@ -249,7 +289,7 @@
    }
   },
   {
-   "_id": "6b2390891500a959bca42261",
+   "_id": "6b23943ecb6e8fc5b9b9f4ae",
    "title": "12 new jobs for you",
    "from": "Sample Jobs Alerts",
    "address": "",
@@ -263,9 +303,9 @@
    "confirmed": false,
    "gmailId": "demo8",
    "seen": false,
-   "receivedAt": "2026-12-15T15:34:33.679Z",
-   "createdAt": "2026-12-17T07:34:33.932Z",
-   "updatedAt": "2026-12-17T07:34:33.932Z",
+   "receivedAt": "2026-12-15T15:50:22.455Z",
+   "createdAt": "2026-12-17T07:50:22.771Z",
+   "updatedAt": "2026-12-17T07:50:22.771Z",
    "__v": 0,
    "expected": null,
    "meeting": null,
@@ -285,7 +325,7 @@
    }
   },
   {
-   "_id": "6b2390891500a959bca42260",
+   "_id": "6b23943ecb6e8fc5b9b9f4ad",
    "title": "Weekend sale, 50% off",
    "from": "Sample Store",
    "address": "",
@@ -299,9 +339,9 @@
    "confirmed": false,
    "gmailId": "demo7",
    "seen": false,
-   "receivedAt": "2026-12-16T19:34:33.679Z",
-   "createdAt": "2026-12-17T07:34:33.920Z",
-   "updatedAt": "2026-12-17T07:34:33.920Z",
+   "receivedAt": "2026-12-16T19:50:22.455Z",
+   "createdAt": "2026-12-17T07:50:22.759Z",
+   "updatedAt": "2026-12-17T07:50:22.759Z",
    "__v": 0,
    "expected": null,
    "meeting": null,
@@ -321,22 +361,22 @@
    }
   },
   {
-   "_id": "6b2390891500a959bca42259",
+   "_id": "6b23943ecb6e8fc5b9b9f4a5",
    "title": "Aptitude test link",
    "from": "Training Cell",
    "address": "",
    "source": "taught",
    "category": "Placement",
-   "deadline": "2026-12-08T23:34:33.679Z",
+   "deadline": "2026-12-08T23:50:22.455Z",
    "link": "",
    "done": false,
    "important": true,
    "confirmed": true,
    "seen": true,
-   "receivedAt": "2026-12-17T07:34:33.771Z",
+   "receivedAt": "2026-12-17T07:50:22.574Z",
    "checklist": [],
-   "createdAt": "2026-12-17T07:34:33.779Z",
-   "updatedAt": "2026-12-17T07:34:33.779Z",
+   "createdAt": "2026-12-17T07:50:22.583Z",
+   "updatedAt": "2026-12-17T07:50:22.583Z",
    "__v": 0,
    "expected": null,
    "meeting": null,
@@ -357,8 +397,8 @@
   }
  ],
  "details": {
-  "6b2390891500a959bca4225a": {
-   "_id": "6b2390891500a959bca4225a",
+  "6b23943ecb6e8fc5b9b9f4a7": {
+   "_id": "6b23943ecb6e8fc5b9b9f4a7",
    "title": "Mandatory resume workshop",
    "from": "Training Cell",
    "address": "",
@@ -373,9 +413,9 @@
    "confirmed": false,
    "gmailId": "demo1",
    "seen": false,
-   "receivedAt": "2026-12-17T02:34:33.679Z",
-   "createdAt": "2026-12-17T07:34:33.841Z",
-   "updatedAt": "2026-12-17T07:34:33.841Z",
+   "receivedAt": "2026-12-17T02:50:22.455Z",
+   "createdAt": "2026-12-17T07:50:22.684Z",
+   "updatedAt": "2026-12-17T07:50:22.684Z",
    "__v": 0,
    "expected": null,
    "meeting": {
@@ -404,8 +444,8 @@
     ]
    }
   },
-  "6b2390891500a959bca4225b": {
-   "_id": "6b2390891500a959bca4225b",
+  "6b23943ecb6e8fc5b9b9f4a8": {
+   "_id": "6b23943ecb6e8fc5b9b9f4a8",
    "title": "Placement drive for the 2027 batch",
    "from": "Sample Cloud Careers",
    "address": "",
@@ -420,9 +460,9 @@
    "confirmed": false,
    "gmailId": "demo2",
    "seen": false,
-   "receivedAt": "2026-12-16T23:34:33.679Z",
-   "createdAt": "2026-12-17T07:34:33.859Z",
-   "updatedAt": "2026-12-17T07:34:33.859Z",
+   "receivedAt": "2026-12-16T23:50:22.455Z",
+   "createdAt": "2026-12-17T07:50:22.697Z",
+   "updatedAt": "2026-12-17T07:50:22.697Z",
    "__v": 0,
    "expected": null,
    "meeting": null,
@@ -447,8 +487,8 @@
     ]
    }
   },
-  "6b2390891500a959bca4225d": {
-   "_id": "6b2390891500a959bca4225d",
+  "6b23943ecb6e8fc5b9b9f4aa": {
+   "_id": "6b23943ecb6e8fc5b9b9f4aa",
    "title": "Hall ticket for end semester exams",
    "from": "Examination Cell",
    "address": "",
@@ -463,9 +503,9 @@
    "confirmed": false,
    "gmailId": "demo4",
    "seen": false,
-   "receivedAt": "2026-12-16T05:34:33.679Z",
-   "createdAt": "2026-12-17T07:34:33.887Z",
-   "updatedAt": "2026-12-17T07:34:33.887Z",
+   "receivedAt": "2026-12-16T05:50:22.455Z",
+   "createdAt": "2026-12-17T07:50:22.725Z",
+   "updatedAt": "2026-12-17T07:50:22.725Z",
    "__v": 0,
    "expected": null,
    "meeting": null,
@@ -487,8 +527,49 @@
     ]
    }
   },
-  "6b2390891500a959bca4225e": {
-   "_id": "6b2390891500a959bca4225e",
+  "6b23943ecb6e8fc5b9b9f4a6": {
+   "_id": "6b23943ecb6e8fc5b9b9f4a6",
+   "title": "Practical Assessment – Product Management Intern | Frigga Cloud",
+   "from": "Frigga Cloud Labs",
+   "address": "",
+   "source": "scanned",
+   "text": "Subject: Practical Assessment – Product Management Intern | Frigga Cloud\nAs the next step in the evaluation process, please complete the practical product management challenge.\nSubmit your solution by 19 December 2026 at 6:00 PM.\nhttps://example.com/frigga-assessment",
+   "category": "Placement",
+   "deadline": "2026-12-19T12:30:00.000Z",
+   "link": "https://example.com/frigga-assessment",
+   "checklist": [],
+   "done": false,
+   "important": null,
+   "confirmed": false,
+   "gmailId": "demo0",
+   "seen": false,
+   "receivedAt": "2026-12-17T03:50:22.455Z",
+   "createdAt": "2026-12-17T07:50:22.663Z",
+   "updatedAt": "2026-12-17T07:50:22.663Z",
+   "__v": 0,
+   "expected": null,
+   "meeting": null,
+   "organisation": false,
+   "highlights": [
+    "As the next step in the evaluation process, please complete the practical product management challenge.",
+    "Submit your solution by 19 December 2026 at 6:00 PM."
+   ],
+   "related": {
+    "count": 0,
+    "sameSender": 0,
+    "importantSender": false
+   },
+   "mattered": true,
+   "severity": {
+    "level": "medium",
+    "reasons": [
+     "Due this week",
+     "Reads like mail that matters to you"
+    ]
+   }
+  },
+  "6b23943ecb6e8fc5b9b9f4ab": {
+   "_id": "6b23943ecb6e8fc5b9b9f4ab",
    "title": "Fee payment reminder",
    "from": "Accounts Office",
    "address": "",
@@ -503,9 +584,9 @@
    "confirmed": false,
    "gmailId": "demo5",
    "seen": false,
-   "receivedAt": "2026-12-16T01:34:33.679Z",
-   "createdAt": "2026-12-17T07:34:33.898Z",
-   "updatedAt": "2026-12-17T07:34:33.898Z",
+   "receivedAt": "2026-12-16T01:50:22.455Z",
+   "createdAt": "2026-12-17T07:50:22.736Z",
+   "updatedAt": "2026-12-17T07:50:22.736Z",
    "__v": 0,
    "expected": null,
    "meeting": null,
@@ -527,8 +608,8 @@
     ]
    }
   },
-  "6b2390891500a959bca4225f": {
-   "_id": "6b2390891500a959bca4225f",
+  "6b23943ecb6e8fc5b9b9f4ac": {
+   "_id": "6b23943ecb6e8fc5b9b9f4ac",
    "title": "Hackathon registration",
    "from": "Coding Club",
    "address": "",
@@ -543,9 +624,9 @@
    "confirmed": false,
    "gmailId": "demo6",
    "seen": false,
-   "receivedAt": "2026-12-15T05:34:33.679Z",
-   "createdAt": "2026-12-17T07:34:33.908Z",
-   "updatedAt": "2026-12-17T07:34:33.908Z",
+   "receivedAt": "2026-12-15T05:50:22.455Z",
+   "createdAt": "2026-12-17T07:50:22.748Z",
+   "updatedAt": "2026-12-17T07:50:22.748Z",
    "__v": 0,
    "expected": null,
    "meeting": null,
@@ -567,8 +648,8 @@
     ]
    }
   },
-  "6b2390891500a959bca4225c": {
-   "_id": "6b2390891500a959bca4225c",
+  "6b23943ecb6e8fc5b9b9f4a9": {
+   "_id": "6b23943ecb6e8fc5b9b9f4a9",
    "title": "Interview invitation",
    "from": "Career Centre",
    "address": "",
@@ -583,9 +664,9 @@
    "confirmed": false,
    "gmailId": "demo3",
    "seen": false,
-   "receivedAt": "2026-12-17T04:34:33.679Z",
-   "createdAt": "2026-12-17T07:34:33.874Z",
-   "updatedAt": "2026-12-17T07:34:33.874Z",
+   "receivedAt": "2026-12-17T04:50:22.455Z",
+   "createdAt": "2026-12-17T07:50:22.714Z",
+   "updatedAt": "2026-12-17T07:50:22.714Z",
    "__v": 0,
    "expected": null,
    "meeting": null,
@@ -610,8 +691,8 @@
     ]
    }
   },
-  "6b2390891500a959bca42261": {
-   "_id": "6b2390891500a959bca42261",
+  "6b23943ecb6e8fc5b9b9f4ae": {
+   "_id": "6b23943ecb6e8fc5b9b9f4ae",
    "title": "12 new jobs for you",
    "from": "Sample Jobs Alerts",
    "address": "",
@@ -626,9 +707,9 @@
    "confirmed": false,
    "gmailId": "demo8",
    "seen": false,
-   "receivedAt": "2026-12-15T15:34:33.679Z",
-   "createdAt": "2026-12-17T07:34:33.932Z",
-   "updatedAt": "2026-12-17T07:34:33.932Z",
+   "receivedAt": "2026-12-15T15:50:22.455Z",
+   "createdAt": "2026-12-17T07:50:22.771Z",
+   "updatedAt": "2026-12-17T07:50:22.771Z",
    "__v": 0,
    "expected": null,
    "meeting": null,
@@ -647,8 +728,8 @@
     ]
    }
   },
-  "6b2390891500a959bca42260": {
-   "_id": "6b2390891500a959bca42260",
+  "6b23943ecb6e8fc5b9b9f4ad": {
+   "_id": "6b23943ecb6e8fc5b9b9f4ad",
    "title": "Weekend sale, 50% off",
    "from": "Sample Store",
    "address": "",
@@ -663,9 +744,9 @@
    "confirmed": false,
    "gmailId": "demo7",
    "seen": false,
-   "receivedAt": "2026-12-16T19:34:33.679Z",
-   "createdAt": "2026-12-17T07:34:33.920Z",
-   "updatedAt": "2026-12-17T07:34:33.920Z",
+   "receivedAt": "2026-12-16T19:50:22.455Z",
+   "createdAt": "2026-12-17T07:50:22.759Z",
+   "updatedAt": "2026-12-17T07:50:22.759Z",
    "__v": 0,
    "expected": null,
    "meeting": null,
@@ -684,24 +765,24 @@
     ]
    }
   },
-  "6b2390891500a959bca42259": {
-   "_id": "6b2390891500a959bca42259",
+  "6b23943ecb6e8fc5b9b9f4a5": {
+   "_id": "6b23943ecb6e8fc5b9b9f4a5",
    "title": "Aptitude test link",
    "from": "Training Cell",
    "address": "",
    "source": "taught",
    "text": "Subject: Aptitude test link\nThe online aptitude test is on 9 December 2026. Attempt it with the link below.\nhttps://example.com/aptitude",
    "category": "Placement",
-   "deadline": "2026-12-08T23:34:33.679Z",
+   "deadline": "2026-12-08T23:50:22.455Z",
    "link": "",
    "done": false,
    "important": true,
    "confirmed": true,
    "seen": true,
-   "receivedAt": "2026-12-17T07:34:33.771Z",
+   "receivedAt": "2026-12-17T07:50:22.574Z",
    "checklist": [],
-   "createdAt": "2026-12-17T07:34:33.779Z",
-   "updatedAt": "2026-12-17T07:34:33.779Z",
+   "createdAt": "2026-12-17T07:50:22.583Z",
+   "updatedAt": "2026-12-17T07:50:22.583Z",
    "__v": 0,
    "expected": null,
    "meeting": null,
@@ -738,14 +819,14 @@
  },
  "watches": [
   {
-   "_id": "6b2390891500a959bca42262",
+   "_id": "6b23943ecb6e8fc5b9b9f4af",
    "sentence": "I will get a mail from Accenture in the next 10 days",
    "names": [
     "Accenture"
    ],
    "until": "2026-12-27T18:29:59.999Z",
-   "createdAt": "2026-12-17T07:34:33.941Z",
-   "updatedAt": "2026-12-17T07:34:33.941Z",
+   "createdAt": "2026-12-17T07:50:22.779Z",
+   "updatedAt": "2026-12-17T07:50:22.779Z",
    "__v": 0
   }
  ]
