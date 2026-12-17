@@ -168,6 +168,9 @@ dialog::backdrop { background: rgb(32 33 36 / 0.5); }
 .back { margin-bottom: 0.5rem; }
 
 .demo-note {
+  position: fixed; /* a bar along the bottom, so it does not cover the side menu */
+  inset: auto 0 0 0;
+  z-index: 5;
   margin: 0;
   padding: 0.5rem 1rem;
   text-align: center;

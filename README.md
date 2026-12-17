@@ -124,11 +124,27 @@ Errors have one shape: `{ "error": { "message": "...", "details": {} } }`, with 
 413 (too large) or 500.
 
 ## Screenshots
-The data shown is made up.
+All the mail shown is made up.
 
-| Ranked list | Reading a pasted mail |
-|---|---|
-| ![Ranked list](docs/screenshots/home.png) | ![Reading a mail](docs/screenshots/paste.png) |
+**The Chrome extension** sits in the browser toolbar. Its popup shows the most urgent mail and the
+countdown, opens the tracker, and starts a scan of Gmail: only new mail, one month, or between two
+dates.
+
+![Extension popup](docs/screenshots/extension-popup.png)
+
+**The website** lists everything the extension scans and everything you paste, with the mail that
+needs you on top, the reason for each, and a countdown.
+
+![Flagged list](docs/screenshots/flagged.png)
+
+**A single mail** shows why it was flagged, the deadline or meeting time, a to-do list and the details
+you can correct.
+
+![Mail detail](docs/screenshots/mail-detail.png)
+
+**Teaching it a mail** by pasting it:
+
+![Reading a pasted mail](docs/screenshots/paste.png)
 
 ## AI development experience (Code0)
 I used Code0 to review the code and then checked each of its claims myself before changing anything.
