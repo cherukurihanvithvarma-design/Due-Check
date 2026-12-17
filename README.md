@@ -141,10 +141,10 @@ All the mail shown is made up.
 
 **The Chrome extension** sits in the browser toolbar. Its popup shows what is due next (a deadline
 or a meeting, for mail that matters) with a countdown, opens the tracker, and starts a Gmail scan:
-only new mail, one month, or between two dates. The button is greyed out here because this copy
-has no Google setup.
+only new mail, one month, or between two dates. (Without the one-time Google setup, the Scan Gmail
+button is greyed out and the popup says so.)
 
-![Extension popup](docs/screenshots/extension-popup-frigga.png)
+![Extension popup](docs/screenshots/extension-popup-scan.png)
 
 **The website** lists everything the extension scans and everything you paste, with the mail that
 needs you on top and a countdown on each one. This one is from the real app, with the pre-intimation
