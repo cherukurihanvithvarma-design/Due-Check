@@ -164,3 +164,5 @@ dialog::backdrop { background: rgb(32 33 36 / 0.5); }
 .todo .checklist { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0 1.5rem; font-size: 0.88rem; line-height: 1.35; }
 .todo .checklist label { gap: 0.5rem; padding: 0.4rem 0; }
 .todo .add-item { max-width: 36rem; margin-bottom: 0; }
+
+.back { margin-bottom: 0.5rem; }

@@ -34,6 +34,8 @@ export default function Flagged() {
 
   return (
     <>
+      {/* A scan opens this page in a new tab, which has no history, so the way back is here. */}
+      {filtered && <button type="button" className="back" onClick={() => setParams({})}>← Back to all flagged</button>}
       <h1>{urgent === 0 ? 'All calm for now ☕' : `${urgent} ${urgent === 1 ? 'thing wants' : 'things want'} you 👀`}</h1>
       <p className="muted">Important mail is on top. The rest can wait its turn.</p>
 
@@ -42,7 +44,6 @@ export default function Flagged() {
       <div className="between">
         <label>From <input type="date" value={from} max={to || undefined} onChange={choose('from')} /></label>
         <label>To <input type="date" value={to} min={from || undefined} onChange={choose('to')} /></label>
-        {filtered && <button type="button" onClick={() => setParams({})}>Show all</button>}
       </div>
       {filtered && data && <p className="muted">{data.length} mails received in these dates, {mails.filter((mail) => groupOf(mail, true) === 'mattered').length} important.</p>}
 
