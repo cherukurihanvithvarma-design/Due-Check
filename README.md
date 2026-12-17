@@ -15,7 +15,7 @@ the mail you keep.
   (judged by the time in the mail; the link itself is not opened).
 - Each mail links back to Gmail; this app is not a mail reader.
 - Checklist per mail, mark as done, mark important or not, delete.
-- Chrome extension: send selected mail text to the app, reminders as deadlines near, and Gmail
+- Chrome extension: send selected mail text to the app, reminders as the deadlines of flagged mail near, and Gmail
   scanning (new mail only, one month or between two dates), repeated every minute (needs the setup in [extension/README.md](extension/README.md)).
 
 ## Technologies
@@ -30,7 +30,7 @@ React app ─────────┘
 ```
 ```
 server/src/   routes → controller → model, with services (parser, classifier, importance, severity) and middleware
-server/test/  API, parser, countdown and popup tests
+server/test/  API, parser, flagging, reminder, popup and scan-loop tests (the scan loop runs against a pretend Chrome and Gmail)
 client/src/   pages, components, api (all requests), hooks, utils
 extension/    background worker, Gmail access, popup
 ```
@@ -48,6 +48,9 @@ any other host name.
 4. **Seriousness** adds up the kind, the deadline, wording such as "mandatory", likeness to taught
    mail and the importance model (`severity.js`). It is recalculated every time you look.
 
+When the server starts, it reads the deadline again for scanned mail you have not edited, so
+an improved reader also corrects mail saved earlier.
+
 ## Setup
 You need Node.js 22.9 or newer and MongoDB running on your computer.
 
@@ -57,7 +60,10 @@ cd assignment-tracker
 cd server && npm install
 cd ../client && npm install
 ```
-Optional: copy `server/.env.example` to `server/.env` to change the port or database.
+Optional: copy `server/.env.example` to `server/.env` to use another MongoDB database. Keep the
+ports (4000 for the server, 5173 for the app): the web app, the extension and the server's CORS
+setting all expect them, so changing one means editing `client/vite.config.js` and
+`extension/api.js` too.
 
 ## Run
 In one terminal:
@@ -71,6 +77,10 @@ cd client
 npm run dev
 ```
 Open http://localhost:5173.
+
+The Chrome extension is a separate step: see [extension/README.md](extension/README.md). The code
+ships with a placeholder Google client ID, so Gmail scanning does nothing until you create your own;
+pasting a mail on the Teach page and everything else works without it.
 
 ## Test
 ```bash
@@ -89,9 +99,15 @@ The tests use a separate database, `assignment_tracker_test`, and need MongoDB r
 | `PATCH /api/mails/:id/checklist/:itemId` | Tick or untick an item |
 | `POST /api/mails/ingest` | Gmail scan: keep each message once, ranked |
 | `GET /api/mails/insights` | What has been learned, by kind and sender |
+| `POST /api/mails/unread` | Gmail scan: which recent mail is still unread |
+| `POST /api/mails/opened` | Gmail scan: which mail was opened since the last check |
+| `PUT /api/mails/:id/seen` | Note that a mail was opened in the app |
+| `GET`, `POST /api/watches` | List or add a pre-intimation check |
+| `DELETE /api/watches/:id` | Stop one |
 
 Errors have one shape: `{ "error": { "message": "...", "details": {} } }`, with status
-400 (invalid input), 404 (not found), 409 (conflict) or 500.
+400 (invalid input), 403 (not addressed to this computer), 404 (not found), 409 (conflict),
+413 (too large) or 500.
 
 ## Screenshots
 The data shown is made up.
@@ -117,11 +133,13 @@ These reviews were done on the first version of the project, an assignment track
 | 4. Trace a Gmail scan | Listed each step from the popup to MongoDB and where it could fail | Checked the weak points against the code | One bad mail no longer stops a scan; clearer offline message; subject line kept |
 | 5. Review the flagging rules | Gave example mails flagged wrongly or missed | Turned the examples into tests, which failed before the fix | Adverts filtered before urgent and session rules; job boards matched as whole words; hall tickets never treated as routine |
 | 6. Review date and time reading | Gave sentences that give the wrong date or session time | Turned the sentences into tests, which failed before the fix | More date forms read, false deadlines removed, session end times corrected |
-| 7. Review the scan timer, opened-mail check and date view | Traced a new mail to its notification and listed failure points and wrong-output cases | Checked each claim in the code; scan changes run with a pretend Chrome and Gmail | Retries, opened-mail detection, scan starts and the date view fixed |
+| 7. Review the scan timer, opened-mail check and date view | Traced a new mail to its notification and listed failure points and wrong-output cases | Checked each claim in the code; scan changes run with a pretend Chrome and Gmail in `server/test/scan.test.js` | Retries, opened-mail detection, scan starts and the date view fixed |
+| 8. Final review of the README and code | Checked each README claim against the code, and looked for secrets and gaps in the setup steps | Checked each finding in the files | Reminders limited to flagged mail, documentation corrected, tests and limitations completed |
 
 The issues, why they mattered and the fixes are in [docs/code0-review.md](docs/code0-review.md).
 Code0 traced these by reading the code and did not run it. The tests are in
-`server/test/review.test.js`. Not changed: a time with no am or pm is read as written, all times use
+`server/test/review.test.js`, and the scan loop is exercised by `server/test/scan.test.js`,
+`gmail.test.js` and `period.test.js`. Not changed: a time with no am or pm is read as written, all times use
 the computer's time zone, and a company name in a news headline can still get the company label.
 
 ## Pre-intimation check
@@ -183,7 +201,18 @@ changes nothing for anyone else.
 - The list shows up to 2,000 mails (1,000 for a date range), with no paging or text search.
 - Running it needs Node, MongoDB and two terminals; there is no installer. The extension expects
   ports 4000 and 5173.
-- Mail text is stored in the local database without encryption.
+- Mail text (up to 20,000 characters each) is stored in the local database without encryption.
+- There is no login: any program on the computer can read the stored mail through port 4000.
+  The server only refuses requests addressed to another host name.
+- The models learn from the 500 most recently changed mails; older teaching is forgotten.
+- A mail is cut at 18,000 characters when scanned, so a deadline at the very end of a long mail can
+  be missed, and HTML-only mail is turned into text crudely.
+- Links back to Gmail use your first signed-in Google account, so with several accounts they can
+  open the wrong inbox.
+- A sentence the pre-intimation check cannot read gets the default of 30 days, shown on the page;
+  at most five checks run at once.
+- A server error on one mail counts as that mail failing, so a partial outage can cause a mail to
+  be given up.
 - A mail that fails on its own is retried until other mail arrives with it, then given up for good.
 - More than 3,000 new mails in one gap leaves the oldest unread.
 - A mail already opened in Gmail when it is scanned is never alerted. Mail that goes back to unread,
@@ -199,5 +228,6 @@ changes nothing for anyone else.
 - The first automatic check after a watch is set looks at the last day only, so older mail needs a
   month scan.
 
-- Automated tests cover the server. The extension and the screens were checked by hand, and the
-  latest scan fixes have been run only with a pretend Chrome, not the real one.
+- Automated tests cover the server, the extension's logic and its scan loop (against a pretend
+  Chrome and Gmail). The screens were checked by hand, and the scan has not been tried in a real
+  Chrome by an independent tester.

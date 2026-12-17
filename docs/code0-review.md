@@ -3,8 +3,9 @@
 Code0 was asked to trace a Gmail scan, review the flagging rules and review the date reading. It
 read the code and did not run it, so each point was checked before anything changed. The date,
 session and flagging examples became tests in `server/test/review.test.js`: the first 21 failed on the old
-code and pass after the fixes. With the second round below, all 102 server tests pass. The scanning fixes are in
-the extension. They were checked by reading the code and for syntax, not yet by a scan in Chrome.
+code and pass after the fixes. With the second round below, all 106 server tests pass. The scanning fixes are in
+the extension. They are tested against a pretend Chrome, Gmail and tracker (`server/test/scan.test.js`,
+`gmail.test.js`, `period.test.js`), not yet by a scan in the real Chrome.
 
 The prompts used:
 
@@ -107,6 +108,24 @@ Code0 confirmed most rows and found that some fixes caused new problems:
 
 A lone failing mail in an otherwise quiet inbox is now kept and retried until other mail arrives. That
 is a deliberate choice, so that a server that is down never costs a mail, and it is listed below.
+
+## Final review of the whole project
+
+Code0 read the README, this record and the code, and checked each claim.
+
+| Issue | Why it mattered | Result |
+|---|---|---|
+| Reminders were sent for any mail with a deadline within two days, including adverts and mail marked not important | Noise from mail that does not matter | Fixed: only flagged mail reminds; a test covers it |
+| The app and the README said less mail text was stored than is | Wrong claim about the user's data | Fixed: both say the text is stored locally, up to 20,000 characters |
+| The README said the port could be changed in `.env`, which would break the app and extension | A setup that does not work | Fixed: it says to keep the ports and what to edit otherwise |
+| The API table left out several routes and error codes | Incomplete documentation | Fixed |
+| The README said the scan changes were run with a pretend Chrome, but that check was not in the repository | A claim that could not be checked | Fixed: it is now in `server/test`, with the test count updated |
+| Old screenshots of the first version and an unused test helper were still there | A reader could mistake them for the current app | Removed |
+| The extension setup steps were out of order and left out enabling the Gmail API, the folder-path ID and keeping a client ID out of Git | Setup could fail | Fixed |
+| Several real limitations were not listed (no login, 500-mail learning window, long mail cut, several Google accounts and others) | An incomplete list of limitations | Added to the README |
+
+Code0 also found that the old `PLAN.md` build brief is still tracked. It is removed from the project
+history before the repository is published.
 
 ## Still open
 

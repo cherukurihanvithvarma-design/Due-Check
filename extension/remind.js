@@ -5,7 +5,8 @@ const HOUR = 3_600_000;
 export function dueReminders(mails, lastSent, now = Date.now()) {
   return mails.filter((mail) => {
     const when = mail.deadline ?? mail.meeting?.at;
-    if (mail.done || !when) return false;
+    // Adverts, mail you marked not important and finished mail never remind you.
+    if (mail.done || !when || !['high', 'medium'].includes(mail.severity?.level)) return false;
     const left = new Date(when).getTime() - now;
     if (left <= 0 || left > 48 * HOUR) return false;
 

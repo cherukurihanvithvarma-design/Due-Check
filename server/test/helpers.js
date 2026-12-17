@@ -21,11 +21,3 @@ export function useTestApp() {
 
   return api;
 }
-
-export const sample = (overrides = {}) => ({
-  company: 'Example Labs',
-  role: 'Developer Intern',
-  deadline: '2027-01-10T12:00:00.000Z',
-  checklist: [{ text: 'Write README' }, { text: 'Push to GitHub' }],
-  ...overrides,
-});
