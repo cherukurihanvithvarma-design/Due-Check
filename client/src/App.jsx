@@ -14,6 +14,7 @@ export default function App() {
           <NavLink to="/" end>Flagged</NavLink>
           <NavLink to="/teach">Teach</NavLink>
           <NavLink to="/extension">Extension</NavLink>
+          <a href="https://mail.google.com/mail/u/0/#inbox">Back to Gmail</a>
         </nav>
       </header>
       <main id="content">
