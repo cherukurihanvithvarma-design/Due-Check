@@ -16,7 +16,7 @@ the mail you keep.
 - Each mail links back to Gmail; this app is not a mail reader.
 - Checklist per mail, mark as done, mark important or not, delete.
 - Chrome extension: send selected mail text to the app, reminders as deadlines near, and Gmail
-  scanning (new mail only, one month or between two dates), repeated every five minutes (needs the setup in [extension/README.md](extension/README.md)).
+  scanning (new mail only, one month or between two dates), repeated every minute (needs the setup in [extension/README.md](extension/README.md)).
 
 ## Technologies
 MongoDB, Express 5, React 19, Node.js 22, Mongoose, React Router, Vite, plain CSS.
@@ -155,7 +155,7 @@ changes nothing for anyone else.
 **Alerts**
 - Notifications appear only on the computer, while Chrome and the server are running. There are no
   phone alerts.
-- Automatic checks start after the first manual scan and run every 5 minutes. A failed one is shown
+- Automatic checks start after the first manual scan and run every minute. A failed one is shown
   as a mark on the icon, with the reason in the popup.
 - Whether a mail has been opened in Gmail is checked only during a scan, for the last 30 days, and
   is skipped above 10,000 unread mails.

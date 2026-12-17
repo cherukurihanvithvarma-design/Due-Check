@@ -23,7 +23,7 @@ The app opens with the mail already read. Check it and click **Remember this mai
 6. Click the extension icon, then **Scan Gmail**. **Only new mail** reads this month the
    first time and only what arrived since after that. You can also pick one month or two dates. Mail
    already scanned is never read again. After a month or date scan the app opens showing all mail
-   from those days. It scans by itself every five minutes.
+   from those days. It scans by itself every minute.
 
 Access is read-only. The sender, subject and text of each scanned mail (no attachments) are stored
 in your local MongoDB, on your computer only.

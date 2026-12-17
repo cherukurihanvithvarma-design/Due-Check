@@ -7,7 +7,7 @@ const APP = 'http://localhost:5173';
 const MENU_ID = 'send-to-tracker';
 const ALARM = 'scan-mail';
 const REMIND = 'remind';
-const SCAN_EVERY = 5; // minutes; only new mail is read, so this is cheap
+const SCAN_EVERY = 1; // minutes; a check lists only new mail, so it is cheap
 const GIVE_UP_AFTER = 3; // scans that could not read the same mail
 
 // Reminders do not need Gmail access, so they start as soon as the extension does.
@@ -141,11 +141,15 @@ async function reportPeriod(range, counts) {
 }
 
 /** Notes which of the last 30 days' mails you have opened in Gmail since. */
-async function syncUnread(token) {
+async function syncUnread(token, interactive) {
+  // Checks run every minute, but opened mail changes slowly, so this is done every ten.
+  const { unreadSyncedAt = 0 } = await chrome.storage.local.get('unreadSyncedAt');
+  if (!interactive && Date.now() - unreadSyncedAt < 10 * 60_000) return;
   const after = Math.floor(Date.now() / 1000) - 30 * 86_400;
   const unread = await listIds(token, { after }, { extra: 'is:unread', most: 10000 });
   // With an incomplete list, unread mail would be mistaken for opened mail.
   if (!unread.cut) await sendUnread(new Date(after * 1000).toISOString(), unread.ids);
+  await chrome.storage.local.set({ unreadSyncedAt: Date.now() });
 }
 
 // Raise this when mail should be read once more, for example after reading it better.
@@ -216,7 +220,7 @@ async function readMail(interactive, choice) {
     await chrome.storage.local.set({ attempts, seenIds: [...seen].slice(-5000) });
   }
 
-  await syncUnread(token);
+  await syncUnread(token, interactive);
 
   // While a mail is still to be retried, the start point stays put so it is listed again.
   if (choice.type === 'new' && waiting === 0) await chrome.storage.local.set({ lastScan: startedAt });
