@@ -43,7 +43,9 @@ export async function getMessage(id, token) {
   };
 }
 
-async function call(url, token) {
+const WAITS = [1000, 3000, 8000]; // when Gmail says "too fast", wait and ask again
+
+async function call(url, token, tries = 0) {
   let response;
   try {
     response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
@@ -54,6 +56,15 @@ async function call(url, token) {
     await chrome.identity.removeCachedAuthToken({ token });
     throw new Error('Gmail sign-in expired. Connect again.');
   }
-  if (!response.ok) throw new Error(`Gmail answered ${response.status}.`);
-  return response.json();
+  if (response.ok) return response.json();
+
+  // A 403 can mean "too many requests" or a real refusal. Gmail says which in the answer.
+  const { error } = await response.json().catch(() => ({}));
+  const reason = error?.errors?.[0]?.reason ?? '';
+  const tooFast = response.status === 429 || /ratelimit|quota/i.test(reason);
+  if (tooFast && tries < WAITS.length) {
+    await new Promise((resolve) => setTimeout(resolve, WAITS[tries]));
+    return call(url, token, tries + 1);
+  }
+  throw new Error(`Gmail answered ${response.status}${error?.message ? `: ${error.message}` : ''}`.slice(0, 160));
 }

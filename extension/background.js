@@ -195,6 +195,8 @@ async function readMail(interactive, choice) {
       }
     }
   } finally {
+    // Mail found before a scan stopped still gets its alert.
+    if (choice.type === 'new' && flagged.length > 0) notify(flagged);
     await chrome.storage.local.remove('progress');
     // Saved even if the scan stops half way, so the next one carries on from there.
     await chrome.storage.local.set({ seenIds: [...seen].slice(-5000) });
@@ -226,6 +228,5 @@ async function readMail(interactive, choice) {
   // A month or date scan answers for the whole period, including mail scanned before.
   if (choice.type !== 'new') return reportPeriod(range, counts);
 
-  if (flagged.length > 0) notify(flagged);
   return { ...counts, important: flagged.length };
 }
