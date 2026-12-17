@@ -17,7 +17,7 @@ const when = (hours) => inHours(hours).toLocaleDateString('en-GB', { day: 'numer
 const SCANNED = [
   {
     gmailId: 'demo0', from: 'Frigga Cloud Labs', receivedAt: ago(4),
-    text: `Subject: Practical Assessment – Product Management Intern | Frigga Cloud\nAs the next step in the evaluation process, please complete the practical product management challenge.\nSubmit your solution by ${when(48)} at 6:00 PM.\nhttps://example.com/frigga-assessment`,
+    text: `Subject: Technical Assessment – Software Developer Intern | Frigga Cloud\nAs the next step in the evaluation process, please complete the practical software development challenge.\nSubmit your solution by ${when(48)} at 6:00 PM.\nhttps://example.com/frigga-assessment`,
   },
   {
     gmailId: 'demo1', from: 'Training Cell', receivedAt: ago(5),
