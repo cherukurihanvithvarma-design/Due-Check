@@ -1,0 +1,1 @@
+function e(e){let t=Date,n=e-t.now();class r extends t{constructor(...e){e.length===0?super(t.now()+n):super(...e)}static now(){return t.now()+n}}globalThis.Date=r}export{e as startClock};
