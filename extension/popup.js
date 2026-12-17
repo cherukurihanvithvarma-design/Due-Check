@@ -106,5 +106,11 @@ chrome.storage.onChanged.addListener((changes) => {
   if (!changes.progress.newValue) $('scan').disabled = false;
 });
 $('retry').addEventListener('click', refresh);
-$('app').addEventListener('click', () => chrome.tabs.create({ url: APP }));
+// Opens in the tab you are on, so the browser's back arrow returns you to it.
+$('app').addEventListener('click', async () => {
+  const [current] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  if (current?.id !== undefined) await chrome.tabs.update(current.id, { url: APP });
+  else await chrome.tabs.create({ url: APP });
+  window.close();
+});
 refresh();
