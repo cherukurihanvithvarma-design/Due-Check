@@ -5,6 +5,10 @@ inbox, and the mails with deadlines are easy to miss. Due Check reads your mail,
 and the link, decides how important it is, and tells you before it is too late. It learns from the
 mail you tell it matters.
 
+**▶ [Watch the live demo](docs/demo/live-demo.mp4)** (6.5 minutes, 38 MB): starting the server, the
+Chrome extension scanning Gmail, the flagged list with countdowns, and the pre-intimation check. It
+was recorded on my own running copy of the app with my real inbox.
+
 ## What it does
 - **Teach:** paste a mail (the header lines Gmail copies are fine). You get the title, sender,
   deadline, link and key lines, and you can correct any of them. Then say whether mail like this
@@ -138,7 +142,8 @@ Errors have one shape: `{ "error": { "message": "...", "details": {} } }`, with 
 
 ## Screenshots
 The mail in the extension popup, the mail detail and the demo is made up. The flagged list is from my
-own running copy of the app, with company mail and no personal details.
+own running copy of the app, with company mail and no personal details. The
+[live demo video](docs/demo/live-demo.mp4) is different: it shows my real inbox and flagged mail.
 
 **The Chrome extension** sits in the browser toolbar. Its popup shows what is due next (a deadline
 or a meeting, for mail that matters) with a countdown, opens the tracker, and starts a Gmail scan:
