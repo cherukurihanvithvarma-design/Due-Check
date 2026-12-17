@@ -3,7 +3,7 @@
 Code0 was asked to trace a Gmail scan, review the flagging rules and review the date reading. It
 read the code and did not run it, so each point was checked before anything changed. The date,
 session and flagging examples became tests in `server/test/review.test.js`: the first 21 failed on the old
-code and pass after the fixes. With the second round below, all 100 server tests pass. The scanning fixes are in
+code and pass after the fixes. With the second round below, all 102 server tests pass. The scanning fixes are in
 the extension. They were checked by reading the code and for syntax, not yet by a scan in Chrome.
 
 The prompts used:
