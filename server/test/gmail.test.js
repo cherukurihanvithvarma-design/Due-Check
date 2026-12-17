@@ -61,3 +61,25 @@ it('keeps waiting through a long slow-down, then says what to do', async () => {
   }
   assert.equal(calls, 6); // the first try and five waits
 });
+
+it('slows down after Gmail says "too fast", so later mails stay under the limit', async () => {
+  globalThis.chrome = { identity: { removeCachedAuthToken: async () => {} } };
+  const delays = [];
+  const real = globalThis.setTimeout;
+  globalThis.setTimeout = (callback, delay) => { delays.push(delay); return real(callback, 0); };
+  const msg = { id: 'x', internalDate: '0', payload: { headers: [], body: { data: btoa('hi') }, mimeType: 'text/plain' } };
+  const quota = { error: { message: "Quota exceeded for quota metric 'Total Query Cost' and limit 'Units per minute per user'" } };
+  let calls = 0;
+  globalThis.fetch = async () => (++calls === 1 ? new Response(JSON.stringify(quota), { status: 403 }) : new Response(JSON.stringify(msg), { status: 200 }));
+  const { getMessage, resetPace } = await import(new URL('../../extension/gmail.js', import.meta.url).href);
+  try {
+    resetPace();
+    await getMessage('x', 't'); // hits the limit once, waits, then works
+    delays.length = 0;
+    await getMessage('x', 't'); // a later mail should now be asked for more gently
+  } finally {
+    globalThis.setTimeout = real;
+    resetPace();
+  }
+  assert.ok(delays.some((delay) => delay >= 200), `expected a pause between mails, got ${delays}`);
+});

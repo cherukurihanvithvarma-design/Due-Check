@@ -1,6 +1,6 @@
 import { getMails, hasActiveWatch, ingestMail, sendOpened, sendUnread } from './api.js';
 import { dueReminders } from './remind.js';
-import { currentHistoryId, getMessage, getToken, listIds, openedSince } from './gmail.js';
+import { currentHistoryId, getMessage, getToken, listIds, openedSince, resetPace } from './gmail.js';
 import { scanRange } from './range.js';
 
 const APP = 'http://localhost:5173';
@@ -208,6 +208,7 @@ async function readMail(interactive, choice) {
   // so it never alerts on a month of old mail.
   const range = !interactive && !lastScan && choice.type === 'new' ? { after: startedAt - 86_400 } : scanRange(choice, lastScan);
   const token = await getToken(interactive);
+  resetPace(); // each scan starts at full speed
 
   const seen = new Set(seenIds);
   // New mail is followed up to 3,000, so a busy gap is not left half read. A chosen month or

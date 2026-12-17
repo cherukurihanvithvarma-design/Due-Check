@@ -88,6 +88,12 @@ export async function getMessage(id, token) {
 const WAITS = [2000, 5000, 15000, 30000, 60000];
 const TOO_FAST = /rate.?limit|quota|too many|resource_exhausted|limit exceeded/i;
 
+// Gmail limits how much one person reads per minute. After it says "too fast" once, every later
+// request waits a little first (longer each time, up to two seconds), so a long scan stays under it.
+let pace = 0;
+export const resetPace = () => { pace = 0; };
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 /** Gmail says "too fast" in a few ways, in older and newer formats, so every clue is checked. */
 function isTooFast(status, error) {
   if (status === 429) return true;
@@ -101,6 +107,7 @@ function isTooFast(status, error) {
 }
 
 async function call(url, token, tries = 0) {
+  if (pace > 0) await pause(pace);
   let response;
   try {
     response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
@@ -116,8 +123,9 @@ async function call(url, token, tries = 0) {
   // A 403 can mean "too many requests" or a real refusal. Gmail says which in the answer.
   const { error } = await response.json().catch(() => ({}));
   if (isTooFast(response.status, error)) {
+    pace = Math.min(2000, pace ? pace * 2 : 300);
     if (tries < WAITS.length) {
-      await new Promise((resolve) => setTimeout(resolve, WAITS[tries]));
+      await pause(WAITS[tries]);
       return call(url, token, tries + 1);
     }
     throw Object.assign(
