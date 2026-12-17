@@ -5,7 +5,7 @@ inbox, and the mails with deadlines are easy to miss. Due Check reads your mail,
 and the link, decides how important it is, and tells you before it is too late. It learns from the
 mail you tell it matters.
 
-**▶ [Watch the live demo](docs/demo/live-demo.mp4)** (6.5 minutes): starting the server, the
+**▶ [Watch the live demo](docs/demo/live-demo.mp4)** (6.5 minutes - kindly view the raw file(by downloading it)): starting the server, the
 Chrome extension scanning Gmail, the flagged list with countdowns, and the pre-intimation check. It
 was recorded on my own running copy of the app with my real inbox.
 
